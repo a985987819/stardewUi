@@ -93,6 +93,38 @@ describe('dictionary integrity', () => {
       expect(tokens(enDict[key]), `placeholders differ for ${key}`).toEqual(tokens(zh))
     }
   })
+
+  it('never uses a bare {token} where interpolate() expects {{token}}', () => {
+    // The check above compares the *sets* of `{{token}}` on both sides, so a
+    // string written with single braces produces an empty set on both sides and
+    // passes. `ui.loading.progress` sat that way for who knows how long: the
+    // screen reader read out "正在加载 {loaded} / {total} 项资源" verbatim.
+    // interpolate() only knows `{{…}}`, so single braces are always a bug.
+    const bare = /\{[a-zA-Z]\w*\}/
+    const check = (dict: Record<string, string>, lang: string) => {
+      for (const [key, value] of Object.entries(dict)) {
+        const masked = value.replace(/\{\{\w+\}\}/g, '')
+        expect(bare.test(masked), `${lang}.${key} uses {token}: ${value}`).toBe(false)
+      }
+    }
+
+    check(zhDict, 'zh')
+    check(enDict, 'en')
+  })
+
+  it('keeps the progress copy actually substitutable', () => {
+    // Pins the behaviour rather than the spelling: whatever the wording becomes,
+    // passing the counts has to produce a string with no braces left in it.
+    const zh = interpolate(zhDict['ui.loading.progress'], { loaded: 3, total: 9 })
+    const en = interpolate(enDict['ui.loading.progress'], { loaded: 3, total: 9 })
+
+    expect(zh).toContain('3')
+    expect(zh).toContain('9')
+    expect(zh).not.toMatch(/[{}]/)
+    expect(en).toContain('3')
+    expect(en).toContain('9')
+    expect(en).not.toMatch(/[{}]/)
+  })
 })
 
 describe('interpolate', () => {

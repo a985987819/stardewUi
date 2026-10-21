@@ -134,3 +134,86 @@ describe('I18nProvider language resolution', () => {
     expect(screen.getByTestId('lang')).toHaveTextContent('zh')
   })
 })
+
+describe('I18nProvider as a public, host-controlled provider', () => {
+  beforeEach(() => {
+    window.localStorage.clear()
+    setSearch('')
+    document.documentElement.lang = ''
+  })
+
+  afterEach(() => {
+    window.localStorage.clear()
+    setSearch('')
+  })
+
+  it('renders a controlled language without consulting the URL or storage', () => {
+    // The props exist because a consumer app has its own locale source. Before
+    // them the provider could only ever read `?lang=` and our `star-ui-lang`
+    // key, which meant exporting it changed nothing for anybody else.
+    window.localStorage.setItem('star-ui-lang', JSON.stringify('zh'))
+    setSearch('?lang=zh')
+
+    render(
+      <I18nProvider lang="en">
+        <Probe />
+      </I18nProvider>
+    )
+
+    expect(screen.getByTestId('lang')).toHaveTextContent('en')
+    expect(screen.getByTestId('copy')).toHaveTextContent('Components')
+  })
+
+  it('leaves the URL and storage alone when controlled', () => {
+    setSearch('?lang=zh')
+
+    render(
+      <I18nProvider lang="en">
+        <Probe />
+      </I18nProvider>
+    )
+
+    fireEvent.click(screen.getByRole('button', { name: 'toggle' }))
+
+    // The host owns navigation; a library that rewrote the address bar would
+    // fight the app's router.
+    expect(window.location.search).toBe('?lang=zh')
+    expect(window.localStorage.getItem('star-ui-lang')).toBeNull()
+  })
+
+  it('reports the requested language instead of applying it', () => {
+    const requested: string[] = []
+
+    render(
+      <I18nProvider lang="zh" onLangChange={(next) => requested.push(next)}>
+        <Probe />
+      </I18nProvider>
+    )
+
+    fireEvent.click(screen.getByRole('button', { name: 'toggle' }))
+
+    expect(requested).toEqual(['en'])
+    expect(screen.getByTestId('lang')).toHaveTextContent('zh')
+  })
+
+  it('accepts a starting language for the uncontrolled mode', () => {
+    render(
+      <I18nProvider defaultLang="en">
+        <Probe />
+      </I18nProvider>
+    )
+
+    expect(screen.getByTestId('lang')).toHaveTextContent('en')
+  })
+
+  it('reworks single keys through messages, keeping the rest of the dictionary', () => {
+    render(
+      <I18nProvider lang="zh" messages={{ zh: { 'nav.components': '零件' } }}>
+        <Probe />
+      </I18nProvider>
+    )
+
+    expect(screen.getByTestId('copy')).toHaveTextContent('零件')
+    expect(screen.getByTestId('lang')).toHaveTextContent('zh')
+  })
+})

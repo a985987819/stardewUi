@@ -5,6 +5,27 @@ export { BUTTON_VARIANT_COLORS, STAR_COLORS } from './styles/colorTokens'
 export * from './components/ui'
 export * from './hooks'
 export * from './types'
+// Bilingual support. `useComponentCopy` inside the library reads this context
+// when it exists and falls back to Chinese when it does not, so a consumer that
+// installs the package on its own is never forced to mount a provider — but one
+// that *is* building a bilingual app has to be able to mount it. Without these
+// exports the built-in copy (Dialog's 确认/取消, Pagination's pager labels,
+// Loading's default text) could only ever be Chinese outside this repo.
+//
+// `dictionaries` / `zhDict` / `enDict` are exported so a consumer can read the
+// key names it needs for `messages` overrides and build its own language menu.
+// Treat them as read-only: the provider owns the objects.
+export {
+  I18nProvider,
+  I18nContext,
+  useI18n,
+  useOptionalI18n,
+  interpolate,
+  dictionaries,
+  zhDict,
+  enDict,
+} from './i18n'
+export type { I18nContextValue, I18nProviderProps, I18nMessages, Lang, CopyKey } from './i18n'
 export { classNames } from './utils/classNames'
 export {
   isFunction,

@@ -1,4 +1,4 @@
-export { I18nProvider } from './I18nProvider'
+export { I18nProvider, type I18nProviderProps, type I18nMessages } from './I18nProvider'
 export { I18nContext, useI18n, useOptionalI18n } from './context'
 export type { I18nContextValue } from './context'
 export { dictionaries, enDict, zhDict, interpolate } from './dictionaries'
