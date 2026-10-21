@@ -1,12 +1,16 @@
 /// <reference types="node" />
 import { readFileSync, readdirSync } from 'node:fs'
+import { createRequire } from 'node:module'
 import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 // Type-only, so it contributes nothing at runtime: the helpers below parse page
 // sources as text and must not pull the pages into the module graph.
 import type * as ts from 'typescript'
 
-const tsc: typeof ts = require('typescript')
+// Loaded through `createRequire` rather than a static import for the same
+// reason: a bare `import 'typescript'` would put the whole compiler in the
+// module graph of every run.
+const tsc: typeof ts = createRequire(import.meta.url)('typescript')
 
 /**
  * Keeps each demo page's API table honest about the component it documents.

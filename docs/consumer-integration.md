@@ -64,9 +64,70 @@ import panelTexture from './assets/panel-texture.png'
 <StarNineSliceButton backgroundSrc={panelTexture}>保存</StarNineSliceButton>
 ```
 
+## 多语言
+
+组件自带的文案（Dialog 的确认 / 取消、Pagination 的上一页 / 下一页、DatePicker 的整组按钮、Loading 与 EmptyState 的默认文字）来自库内字典，默认中文。要换成别的语言，从包入口引入 `I18nProvider`：
+
+```tsx
+import { I18nProvider } from 'stardew-valley-ui'
+
+// 受控：语言由你自己的 store、路由或设置页决定
+<I18nProvider lang={locale} onLangChange={setLocale}>
+  <App />
+</I18nProvider>
+```
+
+| prop | 作用 |
+| --- | --- |
+| `lang` | 受控语言（`'zh' \| 'en'`）。传入后 Provider 不再读写 `?lang=` 和 `localStorage`，完全听你的 |
+| `defaultLang` | 非受控模式的初始语言 |
+| `onLangChange` | 语言变更请求，两种模式都会触发；受控模式下由你决定是否采纳 |
+| `messages` | 覆盖单条文案，如 `{ zh: { 'ui.dialog.confirm': '好的' } }`，未覆盖的键保持默认 |
+
+**不挂 Provider 也不会报错**——组件退回中文。只有确实需要多语言的项目才需要这一步。
+
+文案占位符使用双花括号 `{{token}}`，`interpolate(template, values)` 负责填充：
+
+```tsx
+import { interpolate, zhDict } from 'stardew-valley-ui'
+
+interpolate(zhDict['ui.loading.progress'], { loaded: 3, total: 9 })
+// → 正在加载 3 / 9 项资源
+```
+
+`zhDict` / `enDict` 也导出了，供你构建自己的语言菜单或 `t` 函数；请当作只读数据使用。
+
+## 与表单库配合
+
+`StarInput`、`StarTextarea`、`StarSelect`、`StarCheckbox`、`StarRadio`、`StarSwitch`、`StarRating` 的 `onChange` 传出的是**值**，不是 DOM 事件——这是有意的：`onChange={(value) => ...}` 不需要再写 `event.target.value`。
+
+代价是与 `react-hook-form` 的 `register()` 默认契约不同，直接展开会拿到字符串而不是事件。用 `Controller` 接：
+
+```tsx
+import { Controller } from 'react-hook-form'
+
+<Controller
+  name="seed"
+  control={control}
+  render={({ field }) => (
+    <StarInput
+      ref={field.ref}
+      value={field.value ?? ''}
+      onChange={field.onChange}
+      onBlur={field.onBlur}
+      status={errors.seed ? 'error' : 'default'}
+      message={errors.seed?.message}
+      label="种子名称"
+    />
+  )}
+/>
+```
+
+`StarInput` / `StarTextarea` / `StarSelect` 的 `ref` 指向可聚焦的原生节点（Select 指向根容器），`field.ref` 直接挂上即可。
+
 ## SSR 与客户端边界
 
-纯展示组件可参与服务端渲染。以下能力会在挂载后访问浏览器 API：画布背景、`StarLoading`、`StarDivider`、`StarDialog`、`message`、`useClipboard`、`useLocalStorage` 与 `useNineSliceBackground`。在 Next.js / RSC 中，请在含有这些组件或 Hooks 的最小交互边界添加：
+纯展示组件可参与服务端渲染。以下能力会在挂载后访问浏览器 API：画布背景、`StarLoading`、`StarDivider`、`StarDialog`、`message`、`useClipboard`、`useLocalStorage`、`useNineSliceBackground`、`useMediaQuery`、`useResizeObserver`、`useClickOutside`。在 Next.js / RSC 中，请在含有这些组件或 Hooks 的最小交互边界添加：
 
 ```tsx
 'use client'

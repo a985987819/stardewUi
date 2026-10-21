@@ -1,0 +1,828 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>stardew-valley-ui 覆盖度与 API 审计 · v0.5.0</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --ink: #2b2118;
+    --ink-2: #5b4a39;
+    --ink-3: #8a7660;
+    --paper: #fbf7ed;
+    --paper-2: #f3ebd9;
+    --paper-3: #ece0c8;
+    --line: #dccfae;
+    --line-2: #c9b892;
+    --wood: #b0742c;
+    --wood-dark: #7d4c1b;
+    --green: #4c7a35;
+    --red: #b23f2c;
+    --amber: #c1861a;
+    --blue: #3f6a86;
+    --p0: #b23f2c;
+    --p1: #c1861a;
+    --p2: #6d7f8c;
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: "Noto Serif SC", "Songti SC", "Source Han Serif SC", serif;
+    font-size: 15.5px;
+    line-height: 1.78;
+    letter-spacing: .01em;
+  }
+  .wrap { max-width: 1020px; margin: 0 auto; padding: 0 28px 96px; }
+
+  /* ---------- masthead ---------- */
+  header.mast {
+    border-bottom: 3px double var(--line-2);
+    padding: 56px 0 26px;
+    margin-bottom: 40px;
+    position: relative;
+  }
+  header.mast::before {
+    content: "";
+    position: absolute; left: 0; top: 34px;
+    width: 46px; height: 4px;
+    background: linear-gradient(90deg, var(--wood) 0 8px, transparent 8px 12px, var(--wood) 12px 20px, transparent 20px 24px, var(--wood) 24px 32px, transparent 32px 36px, var(--wood) 36px 46px);
+  }
+  .kicker {
+    font-size: 12px; letter-spacing: .22em; text-transform: uppercase;
+    color: var(--wood-dark); font-weight: 600; margin: 18px 0 10px;
+  }
+  h1 {
+    font-size: 38px; line-height: 1.25; margin: 0 0 14px;
+    font-weight: 700; letter-spacing: -.01em;
+  }
+  .lede { font-size: 17px; color: var(--ink-2); max-width: 62em; margin: 0 0 22px; }
+  .meta {
+    display: flex; flex-wrap: wrap; gap: 10px 22px;
+    font-size: 13px; color: var(--ink-3);
+    font-family: "JetBrains Mono", ui-monospace, monospace;
+  }
+  .meta b { color: var(--ink-2); font-weight: 500; }
+
+  /* ---------- sections ---------- */
+  section { margin: 54px 0 0; }
+  h2 {
+    font-size: 23px; margin: 0 0 6px; font-weight: 700;
+    display: flex; align-items: baseline; gap: 12px;
+  }
+  h2 .num {
+    font-family: "JetBrains Mono", monospace;
+    font-size: 12px; color: var(--wood);
+    border: 1px solid var(--line-2); border-radius: 2px;
+    padding: 2px 7px; letter-spacing: .06em; transform: translateY(-3px);
+  }
+  .sub { color: var(--ink-3); font-size: 14px; margin: 0 0 22px; }
+  h3 { font-size: 16.5px; margin: 34px 0 10px; font-weight: 600; }
+  p { margin: 0 0 14px; }
+  ul, ol { margin: 0 0 16px; padding-left: 1.35em; }
+  li { margin: 5px 0; }
+  li::marker { color: var(--wood); }
+  code, .mono {
+    font-family: "JetBrains Mono", ui-monospace, monospace;
+    font-size: .875em;
+    background: var(--paper-2);
+    border: 1px solid var(--line);
+    border-radius: 2px;
+    padding: .5px 4px;
+    color: var(--wood-dark);
+    white-space: nowrap;
+  }
+  a { color: var(--wood-dark); text-decoration-color: var(--line-2); }
+  strong { font-weight: 600; }
+
+  /* ---------- verdict cards ---------- */
+  .verdicts { display: grid; gap: 14px; margin: 26px 0 0; }
+  .verdict {
+    background: #fffdf7;
+    border: 1px solid var(--line);
+    border-left: 4px solid var(--wood);
+    padding: 16px 20px 15px;
+    border-radius: 2px;
+  }
+  .verdict h4 { margin: 0 0 6px; font-size: 15.5px; font-weight: 600; }
+  .verdict p { margin: 0; font-size: 14.5px; color: var(--ink-2); }
+  .verdict.p0 { border-left-color: var(--p0); }
+  .verdict.p1 { border-left-color: var(--p1); }
+  .verdict.ok { border-left-color: var(--green); }
+
+  /* ---------- stat strip ---------- */
+  .stats {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 1px; background: var(--line);
+    border: 1px solid var(--line); margin: 22px 0 8px;
+  }
+  .stat { background: #fffdf7; padding: 16px 18px; }
+  .stat .n {
+    font-family: "JetBrains Mono", monospace;
+    font-size: 26px; font-weight: 500; line-height: 1.1; color: var(--wood-dark);
+    display: block;
+  }
+  .stat .l { font-size: 12.5px; color: var(--ink-3); margin-top: 5px; display: block; }
+
+  /* ---------- tables ---------- */
+  .tbl-wrap { overflow-x: auto; margin: 18px 0 10px; border: 1px solid var(--line); background: #fffdf7; }
+  table { border-collapse: collapse; width: 100%; font-size: 13.8px; }
+  th, td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th {
+    background: var(--paper-2); font-weight: 600; font-size: 12.5px;
+    letter-spacing: .06em; color: var(--ink-2); white-space: nowrap;
+    position: sticky; top: 0;
+  }
+  tbody tr:last-child td { border-bottom: none; }
+  tbody tr:hover { background: #fffaf0; }
+  td.c, th.c { text-align: center; }
+  .yes { color: var(--green); font-weight: 600; }
+  .no { color: #c3b49a; }
+  .part { color: var(--amber); font-weight: 600; }
+
+  /* ---------- tags ---------- */
+  .tag {
+    display: inline-block; font-size: 11px; letter-spacing: .08em;
+    font-family: "JetBrains Mono", monospace;
+    padding: 1px 6px; border-radius: 2px; font-weight: 500;
+    vertical-align: 1.5px; white-space: nowrap;
+  }
+  .tag.p0 { background: #f6e2de; color: var(--p0); border: 1px solid #e6c3bb; }
+  .tag.p1 { background: #f8edd6; color: #9a6a10; border: 1px solid #e6d3a8; }
+  .tag.p2 { background: #eef1f3; color: #55686f; border: 1px solid #d5dee2; }
+  .tag.ok { background: #e8f0e2; color: #3f6a2c; border: 1px solid #cfe0c4; }
+  .tag.new { background: #e7eef4; color: #35566e; border: 1px solid #c9dae6; }
+
+  /* ---------- bars ---------- */
+  .bars { margin: 20px 0 6px; border: 1px solid var(--line); background: #fffdf7; padding: 20px 22px; }
+  .bar-row { display: grid; grid-template-columns: 108px 1fr 72px; gap: 14px; align-items: center; margin: 11px 0; font-size: 13.5px; }
+  .bar-track { height: 12px; background: var(--paper-3); position: relative; overflow: hidden; }
+  .bar-fill { height: 100%; background: linear-gradient(90deg, var(--wood) 0%, #d29745 100%); }
+  .bar-row .val { font-family: "JetBrains Mono", monospace; font-size: 12px; color: var(--ink-3); text-align: right; }
+  .bar-note { font-size: 12.5px; color: var(--ink-3); margin-top: 14px; }
+
+  /* ---------- callout ---------- */
+  .callout {
+    border: 1px solid var(--line); background: var(--paper-2);
+    padding: 15px 18px; margin: 18px 0; font-size: 14px;
+    border-radius: 2px;
+  }
+  .callout .h {
+    font-weight: 600; font-size: 13px; letter-spacing: .08em;
+    color: var(--wood-dark); display: block; margin-bottom: 5px;
+  }
+  .callout p:last-child { margin-bottom: 0; }
+  .callout.warn { background: #fdf3f0; border-color: #e8cbc3; }
+  .callout.warn .h { color: var(--p0); }
+  .callout.good { background: #f2f7ee; border-color: #cfdec4; }
+  .callout.good .h { color: var(--green); }
+
+  /* ---------- roadmap ---------- */
+  .phases { display: grid; gap: 0; margin: 20px 0 0; border: 1px solid var(--line); background: #fffdf7; }
+  .phase { display: grid; grid-template-columns: 92px 1fr; border-bottom: 1px solid var(--line); }
+  .phase:last-child { border-bottom: none; }
+  .phase .idx {
+    background: var(--paper-2); padding: 18px 14px;
+    font-family: "JetBrains Mono", monospace; font-size: 12px;
+    color: var(--wood-dark); letter-spacing: .06em;
+    border-right: 1px solid var(--line);
+  }
+  .phase .body { padding: 16px 20px; }
+  .phase .body h4 { margin: 0 0 4px; font-size: 15px; }
+  .phase .body p { margin: 0 0 8px; font-size: 14px; color: var(--ink-2); }
+  .phase .body ul { margin: 0; font-size: 13.8px; }
+
+  footer {
+    margin-top: 64px; padding-top: 22px;
+    border-top: 3px double var(--line-2);
+    font-size: 13px; color: var(--ink-3);
+    display: flex; justify-content: space-between; flex-wrap: wrap; gap: 10px;
+  }
+  @media (max-width: 720px) {
+    .wrap { padding: 0 16px 64px; }
+    h1 { font-size: 27px; }
+    .bar-row { grid-template-columns: 84px 1fr 64px; }
+    .phase { grid-template-columns: 1fr; }
+    .phase .idx { border-right: none; border-bottom: 1px solid var(--line); padding: 10px 14px; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header class="mast">
+  <div class="kicker">Component Library Audit</div>
+  <h1>stardew-valley-ui 覆盖度与 API 审计</h1>
+  <p class="lede">
+    这份报告回答三个问题：作为常用组件库，它还缺什么？现有 API 哪些地方不好用？文案是否与实现一致。
+    所有结论都基于源码与构建产物实测，附 <code>file:line</code>，可直接核对。
+  </p>
+  <div class="meta">
+    <span><b>版本</b> v0.5.0</span>
+    <span><b>审计日期</b> 2026-10-21</span>
+    <span><b>基线</b> 101 个测试文件 / 1268 个用例 全绿</span>
+    <span><b>公开组件</b> 31 + message</span>
+  </div>
+</header>
+
+<!-- ============ 修复状态 ============ -->
+<section id="status">
+  <h2><span class="num">—</span>本轮修复状态</h2>
+  <p class="sub">报告提出后已落地的改动，以及仍然待办的部分。逐条对应 <code>CHANGELOG.md</code> 的 Unreleased 段。</p>
+
+  <div class="tbl-wrap">
+    <table>
+      <thead>
+        <tr><th style="width:250px">问题</th><th style="width:80px">状态</th><th>落点</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>i18n 实现完整但入口未导出</td><td><span class="tag ok">已修</span></td><td><code>src/index.ts</code> 导出 Provider / 字典 / 类型</td></tr>
+        <tr><td>Provider 无法指定语言（只认 URL 与 localStorage）</td><td><span class="tag ok">已修</span></td><td>新增 <code>lang</code> / <code>defaultLang</code> / <code>onLangChange</code> / <code>messages</code></td></tr>
+        <tr><td>进度文案占位符永不替换</td><td><span class="tag ok">已修</span></td><td><code>dictionaries.ts</code> 改为 <code>{{token}}</code>，并加格式守卫</td></tr>
+        <tr><td>Card 的 body 光照层用 Tailwind 类（产物缺失）</td><td><span class="tag ok">已修</span></td><td><code>Card.module.scss</code> 的 <code>__body-overlay</code></td></tr>
+        <tr><td>Card 头部内联 <code>justifyContent</code></td><td><span class="tag ok">已修</span></td><td>回归样式表</td></tr>
+        <tr><td>DatePicker 内联模式 3 个类名取自错误的 module</td><td><span class="tag ok">已修</span></td><td>改用 <code>WheelPicker.module.scss</code>（此前 inline trigger 完全无样式）</td></tr>
+        <tr><td>4 处类名在样式表中不存在</td><td><span class="tag ok">已修</span></td><td>Checkbox ×2、Radio、Dialog</td></tr>
+        <tr><td>Select 无方向键</td><td><span class="tag ok">已修</span></td><td>listbox 焦点模型 + <code>aria-activedescendant</code> + type-ahead</td></tr>
+        <tr><td>Tab 无方向键</td><td><span class="tag ok">已修</span></td><td>roving tabindex + ←→/Home/End，跳过 disabled</td></tr>
+        <tr><td>Dialog 主体只收 string</td><td><span class="tag ok">已修</span></td><td>放宽到 <code>ReactNode | ReactNode[]</code>，并补 <code>aria-describedby</code></td></tr>
+        <tr><td>Pagination 每页条数用原生 select</td><td><span class="tag ok">已修</span></td><td>换成 <code>StarSelect</code>，高度对齐 26px</td></tr>
+        <tr><td>6 个组件无 ref</td><td><span class="tag ok">已修</span></td><td>Card / Tag / Collapse / Skeleton / Pagination / Tab</td></tr>
+        <tr><td>缺 <code>message.destroy()</code></td><td><span class="tag ok">已修</span></td><td>清空全部提示，宿主节点复用</td></tr>
+        <tr><td>对外 hooks 只有 4 个</td><td><span class="tag ok">已修</span></td><td>新增 useControllableState / useClickOutside / useMediaQuery / useResizeObserver，并导出 useFocusTrap</td></tr>
+        <tr><td>无 CHANGELOG；<code>docs</code> 未讲多语言与表单库配合</td><td><span class="tag ok">已修</span></td><td><code>CHANGELOG.md</code>、<code>consumer-integration.md</code> 两节</td></tr>
+        <tr><td>缺 Table / Form / Tooltip / ConfigProvider 等组件</td><td><span class="tag p0">待办</span></td><td>见 §2，需要单独立项</td></tr>
+        <tr><td>无命令式 <code>Dialog.confirm()</code></td><td><span class="tag p1">待办</span></td><td>可照搬 <code>message</code> 的挂载方式</td></tr>
+        <tr><td>Collapse 自定义展开图标 / <code>bordered</code>；Pagination <code>simple</code> / <code>quickJumper</code>；Card <code>headingLevel</code></td><td><span class="tag p1">待办</span></td><td>§3.10 的打磨项</td></tr>
+        <tr><td>289 个 CSS 变量无文档</td><td><span class="tag p1">待办</span></td><td>需要 <code>docs/theming.md</code></td></tr>
+        <tr><td>「每个 prop 都有演示」守卫</td><td><span class="tag p2">待办</span></td><td>本轮只落地了类名 / 占位符 / 入口导出三条守卫</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="callout good">
+    <span class="h">验证状态</span>
+    <p>
+      <code>bunx tsc -b</code> 通过 · <code>bun run lint</code> 通过 · <code>bun run test:run</code>
+      <strong>108 个文件 / 1321 个用例全绿</strong>（改动前 101 / 1268）。新增用例集中在键盘、节点内容、
+      ref 转发、hooks 与三条守卫。
+    </p>
+  </div>
+</section>
+
+<!-- ============ 结论 ============ -->
+<section id="verdict">
+  <h2><span class="num">00</span>结论先行</h2>
+  <p class="sub">先给判断，证据在后文。</p>
+
+  <div class="verdicts">
+    <div class="verdict ok">
+      <h4>工程质量不是短板，覆盖面才是</h4>
+      <p>
+        五方一致性守卫（registry → 路由 → 懒加载 → 演示页 → 导出）、字典死键守卫、API 表覆盖守卫都在。
+        1268 个用例实测全绿。真正的问题不是「做出来的东西不牢」，而是「常用的东西还没做」，
+        以及少数 API 在「能用」和「好用」之间差一层。
+      </p>
+    </div>
+
+    <div class="verdict p0">
+      <h4>组件层缺口集中在四类：数据表格、表单容器、轻量浮层、全局配置</h4>
+      <p>
+        按「日常搭页面会撞到」排序：<strong>Table → Form / FormItem → Tooltip → ConfigProvider</strong>。
+        前三个决定了这个库能不能独立支撑一个管理页；第四个是后面所有「全局语言 / 主题 / 动效」问题的统一解法。
+        分类口径下的广度约 <strong>33 / 69</strong>，即不到一半。
+      </p>
+    </div>
+
+    <div class="verdict p0">
+      <h4>i18n 机制写好了，但没有对消费方开放</h4>
+      <p>
+        <code>I18nProvider</code> 在 <code>src/i18n/index.ts:1</code> 里完整导出，但包入口
+        <code>src/index.ts</code> 一行都没转出。后果：装了这个库的英文项目，Dialog 的确认/取消、
+        Pagination 的上一页/下一页 aria、Loading 默认文案、EmptyState 默认文案<strong>全部只能是中文</strong>；
+        其中 Dialog 之类还能靠 label prop 逐个手传，而 <strong>Pagination 的翻页文案完全没有覆写口子</strong>。
+      </p>
+    </div>
+
+    <div class="verdict p1">
+      <h4>有 4 处「文案或 API 承诺了，实现没跟上」</h4>
+      <p>
+        Card 内部混入了 1 个 Tailwind 工具类（产物 CSS 里不存在，静默失效）；
+        进度文案的占位符格式与插值函数不匹配（屏幕阅读器会念出 <code>{loaded}</code>）；
+        Card 的 <code>variant</code> / <code>size</code> / <code>hoverable</code> 在 API 表里有行，演示页一次都没用过；
+        4 处类名引用在样式表里不存在。都是小修，但都会让使用者对「文档说的算不算数」失去信任。
+      </p>
+    </div>
+
+    <div class="verdict p1">
+      <h4>两个键盘模型缺口：Select 与 Tab 都没有方向键</h4>
+      <p>
+        两者都能用 Tab + Enter 操作，不违反 WCAG 2.1.1 的最低要求，但都不符合 ARIA APG 的
+        listbox / tabs 键盘模型。<code>role="tablist"</code> 却不响应 ←→，对读屏用户来说是个明确的预期落空。
+      </p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 基线 ============ -->
+<section id="baseline">
+  <h2><span class="num">01</span>基线：它现在处于什么水平</h2>
+  <p class="sub">先把「已经做对的」说清楚，后面的缺口才不会被误读成整体质量差。</p>
+
+  <div class="stats">
+    <div class="stat"><span class="n">31</span><span class="l">公开组件 + 1 个命令式 message API</span></div>
+    <div class="stat"><span class="n">4</span><span class="l">对外 hooks</span></div>
+    <div class="stat"><span class="n">1268</span><span class="l">测试用例，101 个文件，实测全绿</span></div>
+    <div class="stat"><span class="n">289</span><span class="l">CSS 变量（库内出现过的唯一值）</span></div>
+    <div class="stat"><span class="n">33<span style="font-size:16px;color:var(--ink-3)">/69</span></span><span class="l">分类广度（本报告口径）</span></div>
+  </div>
+
+  <h3>已经站得住的四件事</h3>
+  <ul>
+    <li>
+      <strong>单一数据源真的在生效。</strong>新增组件只要补 <code>COMPONENT_ROUTES</code> 一条目录，
+      路由、侧边栏、总览页、冒烟测试全部自动跟随，且有单测断言「router / gallery / Sidebar 三个文件都必须由它派生」，
+      不是靠自觉。
+    </li>
+    <li>
+      <strong>文案守卫能抓死键。</strong><code>dictionaries.test.ts</code> 会扫全仓源文件，
+      证明某个 <code>ui.*</code> 键「没有任何地方读」——注释里写着曾有 22 个键烂在那里。
+    </li>
+    <li>
+      <strong>API 表与类型对齐有守卫。</strong><code>demoApiCoverage.test.ts</code> 解析
+      <code>export interface StarXxxProps</code>，要求每个成员在演示页 <code>apiData</code> 里有行，
+      并且专门处理过「<code>Rating.onChange</code> 传 number 不是 DOM event，读者猜不到」这类坑。
+    </li>
+    <li>
+      <strong>样式入口与 SSR 说清楚了。</strong><code>style.css</code> / <code>/auto</code> 两条路径、
+      哨兵变量防重复注入、无 <code>document</code> 时静默跳过，接入文档写到了 CSP 这个层级。
+    </li>
+  </ul>
+
+  <div class="callout good">
+    <span class="h">所以本报告的重心</span>
+    <p>
+      不是「哪里写错了」，而是<strong>「按现在的机制，下一个组件该补什么、下一个守卫该拦什么」</strong>。
+      下文每条缺口末尾都给了可直接落地的修法。
+    </p>
+  </div>
+</section>
+
+<!-- ============ 覆盖度 ============ -->
+<section id="coverage">
+  <h2><span class="num">02</span>组件覆盖度</h2>
+  <p class="sub">按「一个后台页 / 文档站要搭起来时会不会撞到」来分类，不用厂商组件库的目录做标准。</p>
+
+  <div class="bars">
+    <div class="bar-row"><span>基础展示</span><div class="bar-track"><div class="bar-fill" style="width:64%"></div></div><span class="val">9 / 14</span></div>
+    <div class="bar-row"><span>表单输入</span><div class="bar-track"><div class="bar-fill" style="width:50%"></div></div><span class="val">11 / 22</span></div>
+    <div class="bar-row"><span>反馈与浮层</span><div class="bar-track"><div class="bar-fill" style="width:67%"></div></div><span class="val">8 / 12</span></div>
+    <div class="bar-row"><span>导航</span><div class="bar-track"><div class="bar-fill" style="width:33%"></div></div><span class="val">3 / 9</span></div>
+    <div class="bar-row"><span>数据展示</span><div class="bar-track"><div class="bar-fill" style="width:29%"></div></div><span class="val">2 / 7</span></div>
+    <div class="bar-row"><span>布局</span><div class="bar-track"><div class="bar-fill" style="width:2%"></div></div><span class="val">0 / 5</span></div>
+    <p class="bar-note">
+      口径说明：分母是本报告认为「一个通用组件库通常应该覆盖」的组件集合，不做穷举，
+      用于横向判断哪一类最薄，不是行业标准。布局类为 0 这件事在 §3.5 有单独说明——它直接导致了一个真实缺陷。
+    </p>
+  </div>
+
+  <h3>P0：不做就没法独立支撑一个页面</h3>
+  <div class="tbl-wrap">
+    <table>
+      <thead>
+        <tr><th style="width:132px">缺什么</th><th style="width:74px">分类</th><th>为什么是 P0</th><th style="width:150px">建议形态</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>Table</strong></td><td>数据展示</td>
+          <td>数据表格是管理端、文档站、行情页的共同底座。<code>Pagination</code> 已经就绪，却没有任何东西承接它——现在只能拿 Card 手搓行，排序、选中、空态、固定列全部要自己写。</td>
+          <td><code>StarTable</code> + 列定义（<code>key/title/render/width/align/sorter</code>）+ <code>rowKey</code> + <code>rowSelection</code> + 与 StarPagination 直连</td>
+        </tr>
+        <tr>
+          <td><strong>Form / FormItem</strong></td><td>表单输入</td>
+          <td>Input / Textarea 已有 <code>label</code> / <code>message</code> / <code>status</code>，但没有容器统一管布局与校验。10 个表单组件各自传一遍 <code>status</code>，就是 10 处重复状态。</td>
+          <td><code>StarForm</code>（<code>layout</code> / <code>labelWidth</code> / <code>rules</code> / <code>onFinish</code>）+ <code>StarFormItem</code>，先不引入第三方校验库，支持 <code>required</code> / <code>pattern</code> / 自定义函数即可</td>
+        </tr>
+        <tr>
+          <td><strong>Tooltip</strong></td><td>反馈与浮层</td>
+          <td><code>Popup</code> 能顶，但它是重气泡：带 title / footer / actions / 箭头 / 163 行定位逻辑。只想给一个图标加一行说明，成本过高，多数人会直接写 <code>title=""</code>，风格立刻割裂。</td>
+          <td><code>StarTooltip</code>：只收 <code>content</code>，固定 <code>role="tooltip"</code>，内部复用 Popup 的 placement 计算与箭头几何</td>
+        </tr>
+        <tr>
+          <td><strong>ConfigProvider</strong></td><td>基础设施</td>
+          <td>没有它，语言、主题色、动效开关只能逐个组件传。它同时是 §4 里「i18n 用不上」的解法——把 Provider 收进来，一个组件包住全站。</td>
+          <td><code>&lt;StarProvider lang theme motion&gt;</code>，内部挂 <code>I18nProvider</code>，并把 <code>--star-*</code> 变量注入 <code>:root</code> 或包裹层</td>
+        </tr>
+        <tr>
+          <td><strong>Breadcrumb</strong></td><td>导航</td>
+          <td>多层页面的必备定位件。现在只能手拼 Divider + 链接，分隔符与像素风格对不上。</td>
+          <td><code>items: { label, href }[]</code>，分隔符用现有像素形状生成器</td>
+        </tr>
+        <tr>
+          <td><strong>Steps</strong></td><td>导航</td>
+          <td>「安装 → 配置 → 运行」这类流程在文档站和后台都常见，且像素风的步骤条很难手工还原。</td>
+          <td><code>current</code> + <code>items: { title, description }[]</code>，横向 / 纵向两向</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3>P1：常见，但短期能绕过</h3>
+  <div class="tbl-wrap">
+    <table>
+      <thead><tr><th style="width:150px">缺什么</th><th>绕不过去的具体场景</th></tr></thead>
+      <tbody>
+        <tr><td><strong>Notification</strong></td><td>Message 是居中轻提示、会自动消失；需要「角落常驻 + 手动关闭 + 标题正文」的通知时没有对应物。</td></tr>
+        <tr><td><strong>InputNumber</strong></td><td>数量、金额、页容量。用 Input 加 <code>type="number"</code> 会丢掉像素风步进器与统一的格式化。</td></tr>
+        <tr><td><strong>Slider</strong></td><td>音量、亮度、评分以外的连续值。Rating 是离散的，不能替代。</td></tr>
+        <tr><td><strong>Upload</strong></td><td>拖拽区 + 文件列表 + 进度。属于「有就用、没有就得自己造一整套」的组件。</td></tr>
+        <tr><td><strong>TimePicker</strong></td><td>已有 WheelColumn / WheelDatePickerPanel 的滚轮基础件，缺一层时间面板，复用成本很低。</td></tr>
+        <tr><td><strong>Space / Flex</strong></td><td>见 §3.5：Card 已经在用 Tailwind 的 <code>inset-0</code> 来补位，说明这个空白是真实的。</td></tr>
+        <tr><td><strong>List</strong></td><td>带头像、标题、描述、操作的条目列表。Card 手搓时每条都要重写一遍内部间距。</td></tr>
+        <tr><td><strong>Descriptions</strong></td><td>详情页的「标签 - 值」网格，是 Table 之外最高频的信息呈现。</td></tr>
+        <tr><td><strong>Timeline</strong></td><td>更新日志、订单轨迹。像素风的点线结构比通用库更有发挥空间。</td></tr>
+        <tr><td><strong>Image（预览）</strong></td><td>既有 <code>Card.Image</code> 也有 Avatar，但没有「点击放大 / 遮罩 / 切换」的查看器。</td></tr>
+        <tr><td><strong>Result</strong></td><td>成功 / 失败 / 403 整页反馈，EmptyState 只覆盖了「空」。</td></tr>
+        <tr><td><strong>Popconfirm</strong></td><td>二次确认。现在是 Dialog 全屏遮罩，重量级过高。</td></tr>
+        <tr><td><strong>Menu</strong></td><td>已经有 Sidebar 的导航视觉，但没有可复用的横向 / 下拉菜单。</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3>P2：有了更完整，但没有也不影响主要场景</h3>
+  <p>
+    <code>Tree</code>、<code>Transfer</code>、<code>Cascader</code>、<code>Statistic</code>、
+    <code>Carousel</code>、<code>QRCode</code>、<code>Watermark</code>、<code>Tour</code>、
+    <code>Affix</code>、<code>Anchor</code>、<code>Splitter</code>、<code>AutoComplete</code>、
+    <code>Segmented</code>、<code>ColorPicker</code>。
+  </p>
+
+  <h3>现有 31 个组件的能力矩阵</h3>
+  <p class="sub">✓ = 有；<span class="part">◐</span> = 部分；· = 无。键盘列只看「组件自己实现的按键处理」，不含浏览器默认的 Tab / Enter。</p>
+  <div class="tbl-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>组件</th><th class="c">ref</th><th class="c">受控/非受控</th><th class="c">size</th>
+          <th class="c">变体</th><th class="c">键盘</th><th class="c">内置文案 i18n</th><th class="c">Portal</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr><td>Card</td><td class="c no">·</td><td class="c no">·</td><td class="c yes">✓</td><td class="c yes">✓</td><td class="c no">·</td><td class="c no">·</td><td class="c no">·</td></tr>
+        <tr><td>Dialog</td><td class="c no">·</td><td class="c yes">✓</td><td class="c no">·</td><td class="c yes">✓</td><td class="c yes">✓</td><td class="c yes">✓</td><td class="c yes">✓</td></tr>
+        <tr><td>Drawer</td><td class="c no">·</td><td class="c yes">✓</td><td class="c no">·</td><td class="c no">·</td><td class="c yes">✓</td><td class="c yes">✓</td><td class="c yes">✓</td></tr>
+        <tr><td>Popup</td><td class="c no">·</td><td class="c yes">✓</td><td class="c no">·</td><td class="c yes">✓</td><td class="c yes">✓</td><td class="c no">·</td><td class="c no">·</td></tr>
+        <tr><td>Alert</td><td class="c no">·</td><td class="c yes">✓</td><td class="c no">·</td><td class="c yes">✓</td><td class="c yes">✓</td><td class="c no">·</td><td class="c yes">✓</td></tr>
+        <tr><td>Select</td><td class="c yes">✓</td><td class="c yes">✓</td><td class="c yes">✓</td><td class="c no">·</td><td class="c part">◐</td><td class="c no">·</td><td class="c no">·</td></tr>
+        <tr><td>Input</td><td class="c yes">✓</td><td class="c yes">✓</td><td class="c yes">✓</td><td class="c no">·</td><td class="c yes">✓</td><td class="c no">·</td><td class="c no">·</td></tr>
+        <tr><td>Textarea</td><td class="c yes">✓</td><td class="c yes">✓</td><td class="c yes">✓</td><td class="c no">·</td><td class="c yes">✓</td><td class="c no">·</td><td class="c no">·</td></tr>
+        <tr><td>Checkbox</td><td class="c yes">✓</td><td class="c yes">✓</td><td class="c yes">✓</td><td class="c yes">✓</td><td class="c no">·</td><td class="c no">·</td><td class="c no">·</td></tr>
+        <tr><td>Radio</td><td class="c yes">✓</td><td class="c yes">✓</td><td class="c yes">✓</td><td class="c no">·</td><td class="c no">·</td><td class="c no">·</td><td class="c no">·</td></tr>
+        <tr><td>Switch</td><td class="c yes">✓</td><td class="c yes">✓</td><td class="c yes">✓</td><td class="c no">·</td><td class="c no">·</td><td class="c no">·</td><td class="c no">·</td></tr>
+        <tr><td>DatePicker</td><td class="c no">·</td><td class="c yes">✓</td><td class="c no">·</td><td class="c no">·</td><td class="c yes">✓</td><td class="c yes">✓</td><td class="c no">·</td></tr>
+        <tr><td>Calendar</td><td class="c no">·</td><td class="c yes">✓</td><td class="c yes">✓</td><td class="c no">·</td><td class="c no">·</td><td class="c yes">✓</td><td class="c no">·</td></tr>
+        <tr><td>Tab</td><td class="c no">·</td><td class="c yes">✓</td><td class="c no">·</td><td class="c no">·</td><td class="c no">·</td><td class="c no">·</td><td class="c no">·</td></tr>
+        <tr><td>Pagination</td><td class="c no">·</td><td class="c yes">✓</td><td class="c no">·</td><td class="c no">·</td><td class="c no">·</td><td class="c yes">✓</td><td class="c no">·</td></tr>
+        <tr><td>Collapse</td><td class="c no">·</td><td class="c yes">✓</td><td class="c no">·</td><td class="c no">·</td><td class="c no">·</td><td class="c no">·</td><td class="c no">·</td></tr>
+        <tr><td>NineSliceButton</td><td class="c yes">✓</td><td class="c yes">✓</td><td class="c yes">✓</td><td class="c yes">✓</td><td class="c yes">✓</td><td class="c no">·</td><td class="c no">·</td></tr>
+        <tr><td>Rating</td><td class="c yes">✓</td><td class="c yes">✓</td><td class="c no">·</td><td class="c yes">✓</td><td class="c yes">✓</td><td class="c no">·</td><td class="c no">·</td></tr>
+        <tr><td>Progress</td><td class="c no">·</td><td class="c no">·</td><td class="c yes">✓</td><td class="c yes">✓</td><td class="c no">·</td><td class="c no">·</td><td class="c no">·</td></tr>
+        <tr><td>Tag</td><td class="c no">·</td><td class="c yes">✓</td><td class="c no">·</td><td class="c yes">✓</td><td class="c no">·</td><td class="c no">·</td><td class="c no">·</td></tr>
+        <tr><td>Badge</td><td class="c no">·</td><td class="c no">·</td><td class="c no">·</td><td class="c yes">✓</td><td class="c no">·</td><td class="c no">·</td><td class="c no">·</td></tr>
+        <tr><td>Avatar</td><td class="c no">·</td><td class="c no">·</td><td class="c yes">✓</td><td class="c yes">✓</td><td class="c no">·</td><td class="c no">·</td><td class="c no">·</td></tr>
+        <tr><td>EmptyState</td><td class="c no">·</td><td class="c no">·</td><td class="c no">·</td><td class="c yes">✓</td><td class="c no">·</td><td class="c yes">✓</td><td class="c no">·</td></tr>
+        <tr><td>Loading</td><td class="c no">·</td><td class="c no">·</td><td class="c yes">✓</td><td class="c no">·</td><td class="c no">·</td><td class="c yes">✓</td><td class="c no">·</td></tr>
+        <tr><td>Skeleton</td><td class="c no">·</td><td class="c no">·</td><td class="c no">·</td><td class="c no">·</td><td class="c no">·</td><td class="c no">·</td><td class="c no">·</td></tr>
+        <tr><td>Title</td><td class="c no">·</td><td class="c no">·</td><td class="c no">·</td><td class="c yes">✓</td><td class="c no">·</td><td class="c no">·</td><td class="c no">·</td></tr>
+        <tr><td>PixelText</td><td class="c no">·</td><td class="c no">·</td><td class="c no">·</td><td class="c no">·</td><td class="c no">·</td><td class="c no">·</td><td class="c no">·</td></tr>
+        <tr><td>Divider</td><td class="c no">·</td><td class="c no">·</td><td class="c no">·</td><td class="c yes">✓</td><td class="c no">·</td><td class="c no">·</td><td class="c no">·</td></tr>
+        <tr><td>DisplayFrame</td><td class="c no">·</td><td class="c no">·</td><td class="c no">·</td><td class="c no">·</td><td class="c no">·</td><td class="c no">·</td><td class="c no">·</td></tr>
+        <tr><td>BackToTop</td><td class="c no">·</td><td class="c yes">✓</td><td class="c no">·</td><td class="c no">·</td><td class="c no">·</td><td class="c no">·</td><td class="c no">·</td></tr>
+        <tr><td>Typewriter</td><td class="c no">·</td><td class="c yes">✓</td><td class="c no">·</td><td class="c no">·</td><td class="c no">·</td><td class="c no">·</td><td class="c no">·</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="callout">
+    <span class="h">矩阵里最该修的两列</span>
+    <p>
+      <strong>ref 只有 8 / 31。</strong>需要「滚动到某项」「聚焦第一个错误字段」「取 DOM 尺寸」时，没有 ref 就只能靠 <code>querySelector</code> 猜类名——而类名是 CSS Modules 哈希过的。
+      <strong>i18n 只有 7 / 31。</strong>其余组件里凡是出现默认英文文案的地方（如 Select 的 <code>aria-label = 'Select'</code>、Checkbox 的 'Checkbox'、Rating 的 'Rating'），都是硬编码英文，中文站里读起来是断的。
+    </p>
+  </div>
+</section>
+
+<!-- ============ API ============ -->
+<section id="api">
+  <h2><span class="num">03</span>API 易用性缺口</h2>
+  <p class="sub">每条都标了位置。<span class="tag p0">P0</span> 影响正确性或可访问性；<span class="tag p1">P1</span> 影响日常手感；<span class="tag p2">P2</span> 属于打磨。</p>
+
+  <h3>3.1 <span class="tag p0">P0</span> Select 没有方向键</h3>
+  <p>
+    <code>src/components/ui/Select.tsx:167-194</code> 的 trigger 只有 <code>onClick</code>，
+    展开后的选项也是普通 <code>&lt;button role="option"&gt;</code>。文件里绑定键盘的地方只有
+    <code>Escape</code>（:121-131），<code>grep</code> 找不到 <code>ArrowDown</code> / <code>Home</code> / <code>End</code>。
+  </p>
+  <div class="callout warn">
+    <span class="h">实际后果</span>
+    <p>
+      声明了 <code>aria-haspopup="listbox"</code> + <code>role="listbox"</code>，就等于向读屏软件承诺了 listbox 的交互契约。
+      用户按 ↓ 期待高亮下一项，结果焦点跳走。这是「能点」和「能用」的差距，不是审美问题。
+    </p>
+  </div>
+  <p><strong>修法：</strong>给 trigger 加 <code>onKeyDown</code>（↓/↑ 打开并移动 activeIndex、Home/End 跳首尾、输入字母做 type-ahead、Enter 提交、Esc 关闭并把焦点还给 trigger）；选项改成 <code>li[role="option"]</code> + roving <code>tabindex</code>，用 <code>aria-activedescendant</code> 指向高亮项。约 60 行。</p>
+
+  <h3>3.2 <span class="tag p0">P0</span> Tab 不响应左右方向键</h3>
+  <p>
+    <code>src/components/ui/Tab.tsx:114-150</code> 里 <code>role="tablist"</code> 的容器没有任何 <code>onKeyDown</code>。
+    WAI-ARIA Tabs 模式要求 ←→（横向）/ ↑↓（纵向）在标签间移动，且只有当前标签 <code>tabindex="0"</code>，其余 <code>-1</code>。
+  </p>
+  <p><strong>修法：</strong>nav 上挂 <code>onKeyDown</code> 做索引移动 + <code>focus()</code>，跳过 <code>disabled</code> 项，循环到首尾。约 25 行。</p>
+
+  <h3>3.3 <span class="tag p0">P0</span> Dialog 主体只能放字符串</h3>
+  <p>
+    <code>src/components/ui/Dialog.tsx:59</code>：<code>content: string | string[]</code>。
+    这意味着对话框中央<strong>不能放表单、列表、图片组或任何自定义节点</strong>，
+    只能在 <code>footer</code> 里塞，而 footer 是固定高度区域。
+  </p>
+  <div class="callout warn">
+    <span class="h">这是一条会挡住真实需求的限制</span>
+    <p>
+      「新建一个村民委托」这种对话框是这个主题最自然的用例，现在做不出来。
+      建议把类型放宽成 <code>content: ReactNode | ReactNode[]</code>，并把 typewriter 限定在 <code>typeof content === 'string'</code> 分支里——现有分页逻辑（<code>string[]</code>）不用动。
+    </p>
+  </div>
+
+  <h3>3.4 <span class="tag p1">P1</span> 表单组件的 onChange 收「值」，不收「事件」</h3>
+  <p>
+    Input、Textarea、Select、Checkbox、Radio、Switch、Rating 全部一致地把 <code>onChange</code> 定义成
+    <code>(value) =&gt; void</code>（<code>Input.tsx:32</code>、<code>Select.tsx:28</code>、<code>Checkbox.tsx:35</code>、
+    <code>Radio.tsx:34</code>、<code>Switch.tsx:27</code>、<code>Textarea.tsx:34</code>、<code>Rating.tsx:30</code>）。
+  </p>
+  <p>
+    这是有意的设计，注释也写了（<code>Input.tsx:28-31</code>：「The DOM event is intentionally dropped」）。
+    库内一致性很好，但对生态不友好：<code>react-hook-form</code> 的 <code>register()</code> 期望 <code>onChange(event)</code>，
+    直接 <code>{...register('name')}</code> 会拿到字符串而不是事件，取值逻辑静默失效。
+  </p>
+  <p><strong>修法（三选一，建议第 1 条）：</strong></p>
+  <ol>
+    <li>保留现有 <code>onChange(value)</code>，另加 <code>onValueChange</code> 作为显式命名，并在 <code>consumer-integration.md</code> 增加一节「与 react-hook-form / Formik 配合」的 <code>Controller</code> 写法示例。</li>
+    <li>在 <code>docs/</code> 补一页「受控组件契约」，明确「本项目不遵循原生事件签名」。</li>
+    <li>提供 <code>useStarField()</code> 适配 hook，返回 <code>{ value, onChange, onBlur, ref, error }</code>。</li>
+  </ol>
+
+  <h3>3.5 <span class="tag p1">P1</span> Card 内部混用了 Tailwind 工具类</h3>
+  <p>
+    <code>src/components/ui/Card.tsx:148</code>：<code>className="pointer-events-none absolute inset-0"</code>。
+    Tailwind 只在本仓库的 <code>tailwind.config.ts</code> 里配置（content 覆盖 <code>./src/**</code>），
+    库产物 <code>dist/stardew-valley-ui.css</code> 里<strong>不含这两个类</strong>（实测 <code>grep</code> 计数为 0）。
+  </p>
+  <div class="callout warn">
+    <span class="h">为什么这条必须先修</span>
+    <p>
+      它造成了<strong>「演示站看到的」和「消费方装到的」不一致</strong>：在 demo 站里 Tailwind 生效，body 内阴影层正常铺满；
+      在消费方项目里这个 span 退回普通 inline 元素，尺寸为 0，那层 inset 阴影等于不存在。
+      这种差异极难被使用者定位，因为代码和截图看起来都对。
+    </p>
+  </div>
+  <p><strong>修法：</strong>把这两个类改成 <code>Card.module.scss</code> 里的局部类（<code>position:absolute; inset:0; pointer-events:none;</code>）。这也正是库里其他地方的一贯做法。</p>
+
+  <h3>3.6 <span class="tag p1">P1</span> Pagination 的每页条数用了原生 &lt;select&gt;</h3>
+  <p>
+    <code>src/components/ui/Pagination.tsx:205-217</code> 直接渲染浏览器原生 <code>&lt;select&gt;</code>，
+    而库里有自己的 <code>StarSelect</code>。于是在同一个分页器上，页码按钮是像素木牌，右侧的下拉却是系统默认样式。
+  </p>
+  <p><strong>修法：</strong>换成 <code>&lt;StarSelect size="small" block /&gt;</code>。注意 Select 的 height 与 pagination 行高需要对齐，可能要加一个 <code>flush</code> 变体。</p>
+
+  <h3>3.7 <span class="tag p1">P1</span> 缺命令式 Dialog API</h3>
+  <p>
+    Message 有 <code>message.success(...)</code> 一套命令式接口，Dialog 却只能声明式写 <code>open</code> 状态。
+    于是「点删除 → 弹确认 → 确认后执行」这种最常见流程，每次都要在业务组件里多一个 <code>useState</code>。
+  </p>
+  <p><strong>修法：</strong>参照 <code>Message.tsx:136-173</code> 的模式加 <code>Dialog.confirm({ title, content }) =&gt; Promise&lt;boolean&gt;</code>，内部维护一个 portal 根节点。</p>
+
+  <h3>3.8 <span class="tag p1">P1</span> 只有 4 个 hooks</h3>
+  <p>
+    <code>src/hooks/index.ts</code> 只导出 <code>useToggle</code>、<code>useClipboard</code>、<code>useLocalStorage</code>、<code>useNineSliceBackground</code>。
+    而库内部其实已经反复实现了这些逻辑，却没有抽出来：<code>useFocusTrap</code>（已在 ui 目录）、
+    Tab 里的 <code>ResizeObserver</code>、Select / Popup 里的外部点击、各组件手写的「受控 else 内部 state」。
+  </p>
+  <table style="margin-top:10px">
+    <thead><tr><th style="width:190px">建议新增</th><th>理由（库内已有重复实现）</th></tr></thead>
+    <tbody>
+      <tr><td><code>useControllableState</code></td><td>Input / Select / Checkbox / Radio / Switch / Collapse / Dialog / Drawer 各自写了一遍 <code>value ?? inner</code>，统一后可消掉 8 处重复。</td></tr>
+      <tr><td><code>useClickOutside</code></td><td>Select.tsx:114-131、Popup、CalendarToolbar 各有一份 document 级监听。</td></tr>
+      <tr><td><code>useResizeObserver</code></td><td>Tab.tsx:89-98 已有一份。</td></tr>
+      <tr><td><code>useMediaQuery</code></td><td>BackToTop.tsx:96-97 手写了 <code>matchMedia</code>；消费方做响应式也最常要它。</td></tr>
+      <tr><td><code>useFocusTrap</code></td><td>已实现但没有对外导出（在 <code>components/ui/</code> 里），自建浮层的人会需要。</td></tr>
+    </tbody>
+  </table>
+
+  <h3>3.9 <span class="tag p1">P1</span> 289 个 CSS 变量，零文档</h3>
+  <p>
+    库内出现过的 <code>--star-*</code> 变量去重后 289 个（含 <code>--star-raw-*</code> 基础色）。
+    但 <code>docs/</code> 与 README 里<strong>没有任何一处</strong>列出可用变量。
+    由于类名是 CSS Modules 哈希过的，消费方想改一个输入框的强调色，只能去读 <code>Input.tsx:133-136</code> 才知道有 <code>--star-input-accent</code>。
+  </p>
+  <p><strong>修法：</strong>新增 <code>docs/theming.md</code>，只列「稳定承诺」的子集（每组件 2–5 个入口变量），并标 <code>stable / internal</code> 两档。不需要全列——全列反而无法承诺兼容。</p>
+
+  <h3>3.10 <span class="tag p2">P2</span> 其余打磨项</h3>
+  <ul>
+    <li><strong>Card 标题写死 <code>h3</code></strong>（<code>Card.tsx:139</code>），页面里已有 h3 时会出现层级跳级。建议加 <code>headingLevel?: 2|3|4|5</code>。</li>
+    <li><strong>Card 头部 <code>justifyContent</code> 硬编码</strong>（<code>Card.tsx:137</code>），且在 JSX 内联样式里，覆盖要 <code>!important</code> 或 :global。</li>
+    <li><strong>Collapse 缺自定义展开图标</strong>与 <code>bordered</code> / <code>ghost</code> 变体，现在想换箭头只能改库。</li>
+    <li><strong>Pagination 缺 <code>simple</code> 与 <code>showQuickJumper</code></strong>，移动端场景只能自己裁。</li>
+    <li><strong><code>message</code> 缺 <code>destroy()</code></strong>（<code>Message.tsx:164-173</code> 有 normal/info/success/warning/error，没有批量清空）。路由切换时残留提示无法一次性清掉。</li>
+    <li><strong>4 处类名引用在样式表里不存在</strong>：<code>star-checkbox--radio</code>（<code>Checkbox.tsx:163</code>）、<code>star-checkbox__option--checked</code>（:182）、<code>star-radio__option--selected</code>、<code>stardew-dialog__shell--with-sidebar</code>（<code>Dialog.tsx:428</code>）。前三个无害（视觉靠 mark 变化），最后一个依赖 <code>__inner</code> 的 flex 兜住了布局。属于代码卫生问题，见 §5 的守卫建议。</li>
+  </ul>
+</section>
+
+<!-- ============ 文案 ============ -->
+<section id="copy">
+  <h2><span class="num">04</span>文案与文档</h2>
+  <p class="sub">这一节的三条里，第一条是整份报告里最容易被忽略、影响面却最大的一条。</p>
+
+  <h3>4.1 <span class="tag p0">P0</span> I18nProvider 没有从包入口导出</h3>
+  <p>
+    <code>src/i18n/index.ts:1</code> 导出了 <code>I18nProvider</code>、<code>useI18n</code>、字典与 <code>interpolate</code>，
+    但 <code>src/index.ts</code>（全文 102 行）里没有任何一行 <code>i18n</code> 相关导出——实测 <code>grep</code> 结果为 0。
+  </p>
+  <div class="callout warn">
+    <span class="h">后果链条</span>
+    <p>
+      组件通过 <code>useComponentCopy()</code> 读语言（<code>useComponentCopy.ts:36-37</code>），
+      没有 Provider 时 <code>lang</code> 兜底为 <code>'zh'</code>。而消费方无法挂 Provider，
+      所以<strong>英文站点上这些文案只能是中文</strong>：Dialog 的「确认 / 取消」、Pagination 的「上一页 / 下一页」（aria）、
+      DatePicker 的整组按钮、Loading 的默认文案、EmptyState 的默认文案、Drawer 的关闭按钮。
+    </p>
+    <p>
+      Dialog / DatePicker / Drawer 各有 label prop，可以逐个手传（代价是每个实例都要重写一遍）；
+      但 <strong>Pagination 的上一页 / 下一页只有 <code>ariaLabel</code> 一个口子，翻页按钮的文案完全没有覆写方式</strong>，
+      Loading 虽然有 <code>text</code>，也要每个实例手传——没有一个能改一次、全站生效的开关。
+    </p>
+  </div>
+  <p><strong>修法：</strong>在 <code>src/index.ts</code> 补 <code>export { I18nProvider, useI18n, interpolate } from './i18n'</code> 与 <code>export type { Lang }</code>；
+  更推荐同时做一个 <code>StarProvider</code>（§2 的 ConfigProvider），把 lang / theme / motion 一起收进去。
+  另需在 <code>docs/consumer-integration.md</code> 补一节「多语言」。</p>
+
+  <h3>4.2 <span class="tag p1">P1</span> 进度文案的占位符格式不匹配，永远不会被替换</h3>
+  <p>
+    字典里写的是单花括号：<code>dictionaries.ts:102</code> 的 <code>'正在加载 {loaded} / {total} 项资源'</code>、
+    <code>:199</code> 的 <code>'Loading {loaded} of {total} assets'</code>。
+    而插值函数只认双花括号：<code>dictionaries.ts:229-235</code> 的正则是 <code>/\{\{(\w+)\}\}/g</code>。
+  </p>
+  <p>
+    调用点在 <code>src/components/layout/StartupLoader.tsx:89</code>：
+    <code>t('ui.loading.progress', { loaded, total })</code> —— 值传进去了，模板没被替换。
+    屏幕上与屏幕阅读器里看到的都是字面的 <code>正在加载 {loaded} / {total} 项资源</code>。
+  </p>
+  <div class="callout">
+    <span class="h">为什么守卫没抓到</span>
+    <p>
+      <code>dictionaries.test.ts:98-114</code> 测的是 <code>interpolate()</code> 函数本身，
+      用的是测试里现写的正确字符串（<code>'Loading {{loaded}} of {{total}}'</code>）；
+      没有任何用例去检查<strong>字典里已存在的键</strong>是否符合占位符格式。这是「测了函数，没测数据」的典型盲区。
+    </p>
+  </div>
+  <p><strong>修法：</strong>把两处改成 <code>{{loaded}}</code> / <code>{{total}}</code>，并加一条守卫（见 §5.3）。</p>
+
+  <h3>4.3 <span class="tag p1">P1</span> 没有 CHANGELOG</h3>
+  <p>
+    仓库到了 <code>0.5.0</code>，有 <code>docs/migration-0.3.md</code>，但没有 <code>CHANGELOG.md</code>。
+    而 0.4 → 0.5 之间恰好发生了会破坏兼容的改动：
+  </p>
+  <ul>
+    <li><code>Card.color</code> 的语义变了（从「预设名或颜色」变成「只能是 CSS 颜色」），<code>CardThemeColor</code> 被标 deprecated——这个变更只写在 <code>Card.tsx:37-45</code> 的注释和 <code>docs/migration-0.3.md</code> 里。</li>
+    <li><code>Dialog.open</code> 从必填变成可选（<code>Dialog.tsx:46-57</code>）。</li>
+    <li><code>StarGapBorder</code> 组件被移除（<code>src/index.ts:68-70</code> 有明确说明）。</li>
+  </ul>
+  <p><strong>修法：</strong>补 <code>CHANGELOG.md</code>，按 Keep a Changelog 格式回溯到 0.3；或在 README 顶部加一段「升级前必读」链接到 migration 文档。</p>
+
+  <h3>4.4 已经做得好的文案面</h3>
+  <ul>
+    <li><strong>每个组件页的 copy 对象用 <code>satisfies Record&lt;Lang, ...&gt;</code> 锁形状</strong>，少一个语言分支会编译报错——这比「记得翻译」可靠得多。</li>
+    <li><strong>API 表是 Props 的唯一权威来源</strong>，README 明确不重复维护，理由写在 <code>component-conventions.md:119-120</code>：手写表格会与 <code>.d.ts</code> 漂移。判断是对的。</li>
+    <li><strong><code>docs/</code> 的注释密度高且讲「为什么」</strong>。例如 <code>Card.tsx:37-45</code> 解释 <code>color</code> 为什么不再接受预设名——同一个词在 Tag 和 Card 里产生两种结果，这类解释是新人最需要的。</li>
+  </ul>
+</section>
+
+<!-- ============ 守卫 ============ -->
+<section id="guards">
+  <h2><span class="num">05</span>把这次发现固化成守卫</h2>
+  <p class="sub">这个仓库最强的能力是「让漂移自己报错」。下面 4 条守卫能把本报告里的大部分问题变成不可能会发生的状态。</p>
+
+  <h3>5.1 类名存在性守卫 <span class="tag new">新增</span></h3>
+  <p>扫描每个 <code>ui/*.tsx</code> 里的 <code>styles['literal']</code>，要求同目录 <code>.module.scss</code> 里存在对应选择器（含 <code>&amp;--x</code> 展开形式）。本次实测可捕获 4 处（见 §3.10）；加上「模板字符串里 <code>${size}</code> 的取值枚举也必须存在」还能防住更多的拼写漂移。</p>
+
+  <h3>5.2 演示覆盖守卫 <span class="tag new">新增</span></h3>
+  <p>
+    <code>demoApiCoverage.test.ts</code> 现在保证「每个 prop 在 API 表里有行」。再加一层：<strong>每个 prop 至少在演示页的 <code>code</code> 字符串里出现一次</strong>，否则必须在白名单里写明「为什么不需要演示」。
+    Card 的 <code>variant</code> / <code>size</code> / <code>hoverable</code> 在表里、零演示，这条守卫会立刻拦下。
+  </p>
+
+  <h3>5.3 字典占位符格式守卫 <span class="tag new">新增</span></h3>
+  <pre style="background:var(--paper-2);border:1px solid var(--line);padding:14px 16px;overflow-x:auto;font-family:'JetBrains Mono',monospace;font-size:12.5px;line-height:1.7;margin:12px 0;">it('uses the {{token}} form, never bare {token}', () =&gt; {
+  for (const [key, value] of Object.entries({ ...zhDict, ...enDict })) {
+    for (const token of value.match(/(?&lt;!\{)\{[a-z]+\}(?!\})/g) ?? []) {
+      throw new Error(`${key} uses ${token}; interpolate() only replaces {{token}}`)
+    }
+  }
+})</pre>
+
+  <h3>5.4 包入口导出守卫 <span class="tag new">新增</span></h3>
+  <p>
+    断言 <code>src/i18n/index.ts</code> 里每个 <code>export</code> 的公开值，都能从 <code>src/index.ts</code> 到达；
+    同理检查 <code>src/hooks/index.ts</code>。这类「实现了但忘了导出」的问题，纯人工评审几乎发现不了——它不报错、不红、类型也过。
+  </p>
+
+  <h3>5.5 降低维护成本的两条</h3>
+  <ul>
+    <li><strong>把 <code>ui.*</code> 文案的覆写口子做成统一约定。</strong>目前 Dialog 有 6 个 label prop、Pagination 只有 1 个。建议约定「凡是屏幕阅读器会念到的文案，都要有 label prop」，并在守卫里检查 <code>aria-label</code> 是否来自 prop 或 <code>copy.t()</code>（不允许字符串字面量）。</li>
+    <li><strong>把 <code>docs/component-conventions.md</code> §9 的欠账清掉。</strong>里面自己列了三条：Tab 无单测、demo <code>meta</code> 未抽出、<code>rm:component</code> 的 i18n 清理无测试兜底。第三条已经写明「改动脚本后请手工跑往返」，这是最容易忘的一类。</li>
+  </ul>
+</section>
+
+<!-- ============ 路线图 ============ -->
+<section id="roadmap">
+  <h2><span class="num">06</span>建议路线</h2>
+  <p class="sub">顺序按「收益 ÷ 成本」排。第一批几乎都是几行到几十行的改动，但能立刻消除「文档说的不算数」的问题。</p>
+
+  <div class="phases">
+    <div class="phase">
+      <div class="idx">第一批<br>修正<br>约半天</div>
+      <div class="body">
+        <h4>先把「说了没做到」的全部对齐</h4>
+        <ul>
+          <li>导出 <code>I18nProvider</code> + <code>interpolate</code> + <code>Lang</code>（§4.1）——一行改动，解锁整站多语言</li>
+          <li>修 <code>ui.loading.progress</code> 占位符（§4.2）</li>
+          <li>Card 的 Tailwind 类改成模块类（§3.5）</li>
+          <li>补 <code>CHANGELOG.md</code>（§4.3）</li>
+          <li>加 4 条守卫（§5.1–5.4）——先加守卫再修，能确认守卫真的会红</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="phase">
+      <div class="idx">第二批<br>可用性<br>约 3–5 天</div>
+      <div class="body">
+        <h4>把已有组件的「不好用」补上</h4>
+        <ul>
+          <li>Select 键盘模型（§3.1）与 Tab 方向键（§3.2）——两者合起来约 90 行，a11y 收益最大</li>
+          <li>Dialog <code>content</code> 放宽到 <code>ReactNode</code>（§3.3）+ 命令式 <code>Dialog.confirm</code>（§3.7）</li>
+          <li>Pagination 换用 StarSelect（§3.6）；补 <code>simple</code> / <code>showQuickJumper</code></li>
+          <li>给常用组件补 <code>forwardRef</code>：Card、Collapse、Skeleton、Tag、Pagination、Tab（§2 矩阵）</li>
+          <li>抽 <code>useControllableState</code> / <code>useClickOutside</code> / <code>useResizeObserver</code> / <code>useMediaQuery</code> 并对外导出（§3.8）</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="phase">
+      <div class="idx">第三批<br>补组件<br>按需</div>
+      <div class="body">
+        <h4>按「有没有人挡在门口」决定顺序</h4>
+        <ul>
+          <li><strong>StarTable</strong> —— 优先做，且直接把 StarPagination 接进去，一次解决承接问题</li>
+          <li><strong>StarForm / StarFormItem</strong> —— 有了它，10 个表单组件才算成体系</li>
+          <li><strong>StarTooltip</strong> —— 复用 Popup 的定位与箭头几何，成本很低，收益是「小提示不再风格割裂」</li>
+          <li><strong>StarProvider</strong> —— 收拢 lang / theme / motion，同时是 ConfigProvider 的答案</li>
+          <li>Breadcrumb、Steps、Notification、InputNumber、Space/Flex</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="phase">
+      <div class="idx">持续<br>文档</div>
+      <div class="body">
+        <h4>两份缺的文档</h4>
+        <ul>
+          <li><code>docs/theming.md</code>：289 个变量里的稳定子集，分 stable / internal（§3.9）</li>
+          <li><code>docs/forms.md</code>：受控契约 + react-hook-form / Formik 的 <code>Controller</code> 写法（§3.4）</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <div class="callout good" style="margin-top:26px">
+    <span class="h">一句话总结</span>
+    <p>
+      这个库的<strong>工程底座已经比多数同类开源库扎实</strong>——它有守卫、有双语、有漂移防线。
+      现在缺的是把这份严谨从「内部一致」扩展到「对外完整」：
+      把 i18n 开出来、把组件谱系补到能独立撑起一个页面、把「API 表有行但没人用过」的地方补齐。
+      前两批加起来不到一周，收益是从「好看的主题库」变成「能真正拿去写业务的主题库」。
+    </p>
+  </div>
+</section>
+
+<footer>
+  <span>stardew-valley-ui · 覆盖度与 API 审计 · 2026-10-21</span>
+  <span>基线：101 files / 1268 tests passing</span>
+</footer>
+
+</div>
+</body>
+</html>

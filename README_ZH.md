@@ -161,9 +161,15 @@ DOM、Canvas 或 Storage。使用 Next.js、RSC 等 SSR 框架时，请将调用
 | 反馈与浮层 | `StarDialog`、`StarDrawer`、`StarPopup`、`message`、`StarTypewriter`、`StarAlert` |
 | 日期与导航 | `StarCalendar`、`StarDatePicker`、`StarTab`、`StarPagination` |
 
-Hooks（`useToggle`、`useClipboard`、`useLocalStorage`、`useNineSliceBackground`）、
+Hooks：`useToggle`、`useClipboard`、`useLocalStorage`、`useNineSliceBackground`、
+`useControllableState`、`useClickOutside`、`useMediaQuery`、`useResizeObserver`、`useFocusTrap`。
+
+多语言：`I18nProvider`（`lang` / `defaultLang` / `onLangChange` / `messages`）与
+`interpolate`、`zhDict`、`enDict`。不挂 Provider 时组件按中文渲染。
+
 工具函数（`classNames`、`copyToClipboard`、`resolveAssetPath`、像素形状与九宫格绘制）
 和全部 Props 类型同样从根入口导出，类型以 `import type` 引入。
+用法见[接入指南](docs/consumer-integration.md)，逐版本改动见 [CHANGELOG](CHANGELOG.md)。
 
 **完整的 Props 表在哪里？** 演示站每个组件页底部都有 API 表，双语对照、可直接对照示例验证。
 从[组件总览](https://a985987819.github.io/stardewUi/components?lang=zh)进去，点任意组件即可。

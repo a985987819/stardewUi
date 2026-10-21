@@ -1,12 +1,15 @@
 /// <reference types="node" />
 import { readFileSync, readdirSync } from 'node:fs'
+import { createRequire } from 'node:module'
 import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 // Type-only, so it contributes nothing at runtime: the snippets are parsed as
 // text and must not pull the demo pages into the module graph.
 import type * as ts from 'typescript'
 
-const tsc: typeof ts = require('typescript')
+// `createRequire` keeps the compiler out of the static module graph while still
+// satisfying the "no require()" rule.
+const tsc: typeof ts = createRequire(import.meta.url)('typescript')
 
 /**
  * Every `code` string on a demo page is a copy-paste target, so it has to be

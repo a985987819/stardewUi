@@ -60,6 +60,20 @@ bun run check:components     # 只跑守卫，秒级
 bun run test:run             # 全量测试（含守卫）
 ```
 
+### 另外三条跨文件守卫
+
+目录同步只保证「文件都在」，不保证「文件里的东西对得上」。以下三条各管一类漂移，
+都写在测试里，`test:run` 会一并跑到：
+
+| 守卫 | 拦什么 | 真实案例 |
+| --- | --- | --- |
+| `classReference.test.ts` | `styles['x']` 在对应 `.module.scss` 里不存在；或组件里出现裸 `className="..."` 工具类 | Card 的 body 光照层用了 Tailwind 的 `inset-0`，而 Tailwind 只为演示站配置，产物里没有这个类 |
+| `dictionaries.test.ts` | 字典用单花括号 `{token}`（插值只认 `{{token}}`） | `ui.loading.progress` 让读屏器念出 `{loaded}` |
+| `index.exports.test.ts` | `src/i18n` / `src/hooks` 里导出了、但包入口没转出 | `I18nProvider` 实现完整，消费方却拿不到，英文站只能显示中文 |
+
+这三条的共同点：**代码本身没有错**，`tsc` 和组件单测都抓不到，只有跨文件比对才看得见。
+写新守卫时优先找这类「两处各自正确、组合起来出错」的地方。
+
 ## 3. 命名与文件职责
 
 | 对象 | 约定 | 示例 |
@@ -162,9 +176,13 @@ bun run test:smoke http://127.0.0.1:5199/stardewUi                           # �
 
 ## 9. 已知欠账
 
-- `Tab` 尚无同名单测（守卫暂未强制单测文件，因为现在是欠账状态，
-  补齐后可以考虑把「每个公共组件必须有同名单测」也写进守卫）。
+- 守卫暂未强制「每个公共组件必须有同名单测」。目前拦得住的是跨文件漂移
+  （`classReference.test.ts` 查类名、`dictionaries.test.ts` 查文案与占位符、
+  `index.exports.test.ts` 查入口可达性），拦不住「这个组件根本没有测试」。
 - 演示页文案（`copy`）与 API 表仍写在页面里，未来若要自动生成文档站，需要把 `meta` 单独抽成模块。
+- `demoApiCoverage.test.ts` 只保证每个 prop 在 API 表里**有行**，不保证演示里**用过**。
+  Card 的 `variant` / `size` / `hoverable` 就是「表里有、示例里没有」的例子——
+  若再加一条「每个 prop 至少出现在某段 `code` 里，否则进白名单」，这类假演示才会被拦住。
 - `rm:component` 对 i18n 的清理依赖「文案匹配」这条软约定，没有自动化测试兜底。
   改动该脚本后请手工跑一次往返：`bun run gen:component SmokeTest …` → 手工补一个匹配的
   `sidebar.*` 废弃键 → `bun run rm:component SmokeTest`，`git diff` 应为空。
