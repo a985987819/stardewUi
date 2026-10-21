@@ -112,4 +112,26 @@ describe('Collapse extras and icon position', () => {
     expect(onChange).not.toHaveBeenCalled()
     expect(screen.queryByText('种防风草。')).not.toBeInTheDocument()
   })
+
+  describe('自定义展开图标', () => {
+    const items = [{ key: 'a', label: '春', content: '春季' }]
+
+    it('用传入的节点替换默认箭头', () => {
+      render(<Collapse items={items} expandIcon={<span data-testid="custom">+</span>} />)
+
+      expect(screen.getByTestId('custom')).toBeInTheDocument()
+    })
+
+    it('函数形式能拿到展开状态', () => {
+      render(
+        <Collapse
+          items={items}
+          defaultActiveKeys={['a']}
+          expandIcon={({ open }) => <span data-testid="custom">{open ? '收起' : '展开'}</span>}
+        />
+      )
+
+      expect(screen.getByTestId('custom')).toHaveTextContent('收起')
+    })
+  })
 })

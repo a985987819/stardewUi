@@ -43,6 +43,15 @@ export interface StarCollapseProps
   onChange?: (keys: string[]) => void
   /** Accessible name of the whole board. */
   ariaLabel?: string
+  /**
+   * Replaces the built-in chevron. Pass a node, or a function that receives the
+   * section's open state.
+   *
+   * The node is wrapped in the same element the default chevron uses, so the
+   * open/close rotation still applies — pass your own icon, not your own
+   * animation. Use `expandIconPosition` to move it to the other side.
+   */
+  expandIcon?: ReactNode | ((props: { open: boolean }) => ReactNode)
 }
 
 /**
@@ -69,6 +78,7 @@ const StarCollapse = forwardRef<HTMLDivElement, StarCollapseProps>(function Star
   defaultActiveKeys = [],
   onChange,
   ariaLabel,
+  expandIcon,
   className,
   style,
   ...rest
@@ -96,6 +106,22 @@ const StarCollapse = forwardRef<HTMLDivElement, StarCollapseProps>(function Star
 
   const cssVariables: CollapseCssVariables = {
     '--star-collapse-clip': COLLAPSE_CLIP_PATH,
+  }
+
+  // One chevron renderer for both header positions, so a custom icon stays in
+  // sync with the default one — including the rotation driven by `is-open`.
+  const renderChevron = (isOpen: boolean) => {
+    if (expandIcon === undefined) {
+      return <ChevronDown size={14} strokeWidth={3} aria-hidden className={styles['star-collapse__chevron']} />
+    }
+
+    const node = typeof expandIcon === 'function' ? expandIcon({ open: isOpen }) : expandIcon
+
+    return (
+      <span className={styles['star-collapse__chevron']} aria-hidden>
+        {node}
+      </span>
+    )
   }
 
   return (
@@ -136,23 +162,9 @@ const StarCollapse = forwardRef<HTMLDivElement, StarCollapseProps>(function Star
               aria-disabled={item.disabled || undefined}
               onClick={() => toggle(item.key, item.disabled)}
             >
-              {expandIconPosition === 'start' ? (
-                <ChevronDown
-                  size={14}
-                  strokeWidth={3}
-                  aria-hidden
-                  className={styles['star-collapse__chevron']}
-                />
-              ) : null}
+              {expandIconPosition === 'start' ? renderChevron(isOpen) : null}
               <span className={styles['star-collapse__label']}>{item.label}</span>
-              {expandIconPosition === 'end' ? (
-                <ChevronDown
-                  size={14}
-                  strokeWidth={3}
-                  aria-hidden
-                  className={styles['star-collapse__chevron']}
-                />
-              ) : null}
+              {expandIconPosition === 'end' ? renderChevron(isOpen) : null}
               {item.extra ? (
                 // Extra is a parking spot, not a toggle: keep the header's
                 // click from folding the section underneath it.

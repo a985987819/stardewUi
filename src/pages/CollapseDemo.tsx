@@ -67,7 +67,7 @@ const apiData = {
     { property: 'activeKeys', description: '受控展开键；不传则组件自持状态', type: 'string[]', default: '-' },
     { property: 'defaultActiveKeys', description: '非受控初始展开键', type: 'string[]', default: '[]' },
     { property: 'onChange', description: '展开集合变化时触发，参数为最新键列表', type: '(keys: string[]) => void', default: '-' },
-    { property: 'ariaLabel', description: '整个面板的无障碍名称', type: 'string', default: '-' },
+    { property: 'ariaLabel', description: '整个面板的无障碍名称', type: 'string', default: '-' }, { property: 'expandIcon', description: '自定义展开图标；可以是节点，或接收 open 状态的函数。旋转动画仍由组件接管', type: 'ReactNode | ((props: { open: boolean }) => ReactNode)', default: '-' },
   ],
   en: [
     { property: 'items', description: 'Sections of the board; each holds key, label, content, disabled?, extra?.', type: 'CollapseItem[]', default: '-' },
@@ -76,7 +76,7 @@ const apiData = {
     { property: 'activeKeys', description: 'Controlled open keys; omit to let the component own them.', type: 'string[]', default: '-' },
     { property: 'defaultActiveKeys', description: 'Initial open keys for the uncontrolled mode.', type: 'string[]', default: '[]' },
     { property: 'onChange', description: 'Fires with the next open-keys set.', type: '(keys: string[]) => void', default: '-' },
-    { property: 'ariaLabel', description: 'Accessible name of the whole board.', type: 'string', default: '-' },
+    { property: 'ariaLabel', description: 'Accessible name of the whole board.', type: 'string', default: '-' }, { property: 'expandIcon', description: 'Custom chevron, either a node or a function of the open state. The rotation stays with the component.', type: 'ReactNode | ((props: { open: boolean }) => ReactNode)', default: '-' },
   ],
 }
 

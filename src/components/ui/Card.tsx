@@ -50,6 +50,14 @@ export interface StarCardProps extends Omit<HTMLAttributes<HTMLDivElement>, 'tit
   footer?: ReactNode
   hoverable?: boolean
   showTitle?: boolean
+  /**
+   * Heading level for the title row. Defaults to `3`.
+   *
+   * A card is not always a sub-sub-section: on a page whose main heading is an
+   * `h2`, a hard-coded `h3` in every card either skips a level or lies about
+   * the outline. Pass the level that matches where the card actually sits.
+   */
+  headingLevel?: 2 | 3 | 4 | 5
 }
 
 function StarCardImpl({
@@ -64,11 +72,13 @@ function StarCardImpl({
   footer,
   hoverable = false,
   showTitle = false,
+  headingLevel = 3,
   onClick,
   style,
   ...rest
 }: StarCardProps, ref: ForwardedRef<HTMLDivElement>) {
   const hasTitle = showTitle && Boolean(title)
+  const Heading = `h${headingLevel}` as 'h3'
   // `surface` names a shipped palette; `color` is a raw CSS colour. The named
   // one wins when both are given, because it is the more specific request.
   const surfaceColor = (surface && CARD_SURFACE_COLORS[surface]) ?? color ?? CARD_DEFAULT_SURFACE_COLOR
@@ -135,7 +145,7 @@ function StarCardImpl({
       <span className={styles['stardew-card__frame']} aria-hidden />
       {hasTitle ? (
         <div data-slot="card-header" className={styles['stardew-card__header']}>
-          <h3 className={styles['stardew-card__title']}>{title}</h3>
+          <Heading className={styles['stardew-card__title']}>{title}</Heading>
           {headerExtra ? <div className={styles['stardew-card__extra']}>{headerExtra}</div> : null}
         </div>
       ) : null}

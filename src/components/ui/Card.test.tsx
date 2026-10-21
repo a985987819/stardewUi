@@ -196,4 +196,25 @@ describe('Card', () => {
       expect(container.querySelector('.my-image')).toBeInTheDocument()
     })
   })
+
+  describe('标题语义层级', () => {
+    it('默认用 h3', () => {
+      const { container } = render(
+        <Card title="村民委托" showTitle>
+          内容
+        </Card>
+      )
+      expect(container.querySelector('h3')).toHaveTextContent('村民委托')
+    })
+
+    it('可以降到 h2，避免与页面标题跳级', () => {
+      const { container } = render(
+        <Card title="村民委托" showTitle headingLevel={2}>
+          内容
+        </Card>
+      )
+      expect(container.querySelector('h2')).toHaveTextContent('村民委托')
+      expect(container.querySelector('h3')).toBeNull()
+    })
+  })
 })

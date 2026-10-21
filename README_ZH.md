@@ -296,8 +296,12 @@ import { StarDialog } from 'stardew-valley-ui'
 
 | 文档 | 内容 |
 | --- | --- |
-| [接入指南](docs/consumer-integration.md) | 样式入口选择、素材与路径、SSR / RSC 边界 |
+| [接入指南](docs/consumer-integration.md) | 样式入口选择、素材与路径、多语言、与表单库配合、SSR / RSC 边界 |
+| [主题定制](docs/theming.md) | 改色该走 prop 还是 CSS 变量、逐组件变量清单、为什么全局覆盖不生效 |
 | [迁移指南](docs/migration-0.3.md) | 0.2.x → 0.3.0 的 breaking 变更（`visible` → `open`、`color` 语义拆分、`size` 档位） |
+| [更新日志](CHANGELOG.md) | 逐版本改动与破坏性变更 |
+| [组件开发规范](docs/component-conventions.md) | 新增/移除组件的唯一路径、五方一致性契约、跨文件守卫 |
+| [审计报告（2026-10）](docs/audit-2026-10.html) | 覆盖度与 API 全面性审计、修复状态 |
 | [组件开发规范](docs/component-conventions.md) | 命名、五方一致性契约、文案约定、新增与移除流程 |
 | [发布到 npm](docs/publishing.md) | 令牌生成、版本号、发布后核验、常见报错对照 |
 | [致谢](docs/acknowledgements.md) | 视觉参考来源与许可说明 |

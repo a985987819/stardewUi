@@ -257,9 +257,10 @@
         <tr><td>对外 hooks 只有 4 个</td><td><span class="tag ok">已修</span></td><td>新增 useControllableState / useClickOutside / useMediaQuery / useResizeObserver，并导出 useFocusTrap</td></tr>
         <tr><td>无 CHANGELOG；<code>docs</code> 未讲多语言与表单库配合</td><td><span class="tag ok">已修</span></td><td><code>CHANGELOG.md</code>、<code>consumer-integration.md</code> 两节</td></tr>
         <tr><td>缺 Table / Form / Tooltip / ConfigProvider 等组件</td><td><span class="tag p0">待办</span></td><td>见 §2，需要单独立项</td></tr>
-        <tr><td>无命令式 <code>Dialog.confirm()</code></td><td><span class="tag p1">待办</span></td><td>可照搬 <code>message</code> 的挂载方式</td></tr>
-        <tr><td>Collapse 自定义展开图标 / <code>bordered</code>；Pagination <code>simple</code> / <code>quickJumper</code>；Card <code>headingLevel</code></td><td><span class="tag p1">待办</span></td><td>§3.10 的打磨项</td></tr>
-        <tr><td>289 个 CSS 变量无文档</td><td><span class="tag p1">待办</span></td><td>需要 <code>docs/theming.md</code></td></tr>
+        <tr><td>无命令式 <code>Dialog.confirm()</code></td><td><span class="tag ok">已修</span></td><td>Promise 化确认，含 <code>portalContainer</code> 与语言回退</td></tr>
+        <tr><td>Collapse 无自定义展开图标；Card 标题写死 <code>h3</code></td><td><span class="tag ok">已修</span></td><td><code>expandIcon</code> / <code>headingLevel</code></td></tr>
+        <tr><td>Pagination <code>simple</code> / <code>quickJumper</code>；Collapse <code>bordered</code></td><td><span class="tag p1">待办</span></td><td>打磨项，未实现</td></tr>
+        <tr><td>289 个 CSS 变量无文档</td><td><span class="tag ok">已修</span></td><td><code>docs/theming.md</code>：区分 prop / 内联变量 / 全局覆盖三档，并说明为什么全局覆盖不生效</td></tr>
         <tr><td>「每个 prop 都有演示」守卫</td><td><span class="tag p2">待办</span></td><td>本轮只落地了类名 / 占位符 / 入口导出三条守卫</td></tr>
       </tbody>
     </table>
@@ -269,8 +270,8 @@
     <span class="h">验证状态</span>
     <p>
       <code>bunx tsc -b</code> 通过 · <code>bun run lint</code> 通过 · <code>bun run test:run</code>
-      <strong>108 个文件 / 1321 个用例全绿</strong>（改动前 101 / 1268）。新增用例集中在键盘、节点内容、
-      ref 转发、hooks 与三条守卫。
+      <strong>109 个文件 / 1333 个用例全绿</strong>（改动前 101 / 1268）。新增用例集中在键盘、节点内容、
+      ref 转发、命令式确认、hooks 与三条守卫。
     </p>
   </div>
 </section>
