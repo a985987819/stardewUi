@@ -160,7 +160,6 @@ function StarCheckbox(
         styles[`star-checkbox--${direction}`],
         styles[`star-checkbox--${size}`],
         styles[`star-checkbox--${shape}`],
-        radio && styles['star-checkbox--radio'],
         disabled && styles['star-checkbox--disabled'],
         className,
       )}
@@ -179,7 +178,8 @@ function StarCheckbox(
             disabled={optionDisabled}
             className={classNames(
               styles['star-checkbox__option'],
-              checked && styles['star-checkbox__option--checked'],
+              // As with Radio, the checked state lives in the mark, not in an
+              // option-row modifier — there is no `--checked` rule to apply.
               optionDisabled && styles['star-checkbox__option--disabled'],
             )}
             onClick={() => toggle(option)}

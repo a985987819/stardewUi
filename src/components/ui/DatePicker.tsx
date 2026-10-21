@@ -21,6 +21,11 @@ import {
 import WheelDatePickerPanel from './WheelDatePickerPanel'
 import { useComponentCopy } from './useComponentCopy'
 import styles from './DatePicker.module.scss'
+// The inline trigger's frame lives in the wheel module: it is the "three
+// segments" shell that the wheel panel opens from, and it shares that panel's
+// paper recipe. Reading it off `DatePicker.module.scss` returned `undefined`,
+// so the inline trigger and its segments rendered completely unstyled.
+import inlineStyles from './WheelPicker.module.scss'
 
 export type DatePickerMode = 'single' | 'range'
 
@@ -562,11 +567,11 @@ function DatePicker({
 
   if (interaction === 'inline') {
     return (
-      <section className={classNames(styles['date-picker-inline-wrap'], className)}>
+      <section className={classNames(inlineStyles['date-picker-inline-wrap'], className)}>
         <button
           type="button"
           ref={inlineTriggerRef}
-          className={styles['date-picker-inline__trigger']}
+          className={inlineStyles['date-picker-inline__trigger']}
           aria-haspopup="dialog"
           aria-expanded={isInlineOpen}
           data-open={isInlineOpen ? 'true' : undefined}
@@ -580,7 +585,7 @@ function DatePicker({
           }}
         >
           {(['year', 'month', 'day'] as const).map((segment) => (
-            <span key={segment} className={styles['date-picker-inline__trigger-part']}>
+            <span key={segment} className={inlineStyles['date-picker-inline__trigger-part']}>
               {inlineLabel[segment]}
             </span>
           ))}

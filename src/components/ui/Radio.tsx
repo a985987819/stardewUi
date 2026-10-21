@@ -158,7 +158,9 @@ function StarRadio({
             disabled={optionDisabled}
             className={classNames(
               styles['star-radio__option'],
-              selected && styles['star-radio__option--selected'],
+              // Selection is carried by the mark inside `__control`; the option
+              // row itself has no selected rule, so there is no modifier class
+              // to add here. `aria-checked` is what announces the state.
               optionDisabled && styles['star-radio__option--disabled'],
             )}
             onClick={() => select(option)}

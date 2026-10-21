@@ -1,4 +1,4 @@
-import { type CSSProperties, type HTMLAttributes, type ReactNode } from 'react'
+import { forwardRef, type CSSProperties, type ForwardedRef, type HTMLAttributes, type ReactNode } from 'react'
 import { classNames } from '../../utils/classNames'
 import {
   CARD_DEFAULT_SURFACE_COLOR,
@@ -52,7 +52,7 @@ export interface StarCardProps extends Omit<HTMLAttributes<HTMLDivElement>, 'tit
   showTitle?: boolean
 }
 
-function StarCard({
+function StarCardImpl({
   title,
   children,
   variant = 'default',
@@ -67,7 +67,7 @@ function StarCard({
   onClick,
   style,
   ...rest
-}: StarCardProps) {
+}: StarCardProps, ref: ForwardedRef<HTMLDivElement>) {
   const hasTitle = showTitle && Boolean(title)
   // `surface` names a shipped palette; `color` is a raw CSS colour. The named
   // one wins when both are given, because it is the more specific request.
@@ -131,21 +131,19 @@ function StarCard({
   )
 
   return (
-    <div {...rest} className={cardClass} style={cardStyle} onClick={onClick}>
+    <div {...rest} ref={ref} className={cardClass} style={cardStyle} onClick={onClick}>
       <span className={styles['stardew-card__frame']} aria-hidden />
       {hasTitle ? (
-        <div data-slot="card-header" className={styles['stardew-card__header']} style={{ justifyContent: 'flex-start' }}>
-          {/* <CardSurfaceCanvas stripes={palette.headerStripes} slot="card-header-surface" /> */}
+        <div data-slot="card-header" className={styles['stardew-card__header']}>
           <h3 className={styles['stardew-card__title']}>{title}</h3>
           {headerExtra ? <div className={styles['stardew-card__extra']}>{headerExtra}</div> : null}
         </div>
       ) : null}
       <div className={styles['stardew-card__body']}>
-        {/* <CardSurfaceCanvas stripes={palette.bodyStripes} slot="card-body-surface" /> */}
         <span
           data-slot="card-body-overlay"
           aria-hidden
-          className="pointer-events-none absolute inset-0"
+          className={styles['stardew-card__body-overlay']}
           style={{
             boxShadow: `inset 0 1px 0 var(--card-body-top-glow), inset 2px 0 0 var(--card-body-left-glow), inset -4px 0 0 var(--card-body-right-shadow), inset 0 -3px 0 var(--card-body-bottom-shadow)`,
           }}
@@ -184,6 +182,14 @@ function StarCardMeta({ title, description, className = '' }: StarCardMetaProps)
       {description ? <p className={styles['stardew-card__meta-desc']}>{description}</p> : null}
     </div>
   )
+}
+
+const StarCardMounted = forwardRef<HTMLDivElement, StarCardProps>(StarCardImpl)
+// `Card.Image` / `Card.Meta` stay available as statics for the nested-usage
+// style, while `forwardRef` gives the card a DOM handle of its own.
+const StarCard = StarCardMounted as typeof StarCardMounted & {
+  Image: typeof StarCardImage
+  Meta: typeof StarCardMeta
 }
 
 StarCard.Image = StarCardImage

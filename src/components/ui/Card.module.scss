@@ -94,6 +94,24 @@ $inner-glow: var(--star-raw-rgba-255-255-255-0-18);
     z-index: 1;
   }
 
+  /**
+   * The body's inner lighting (top glow, side shadows) rides on one absolutely
+   * positioned layer rather than on `__body` itself, so the inset shadows can
+   * sit above the body's own background without stealing pointer events.
+   *
+   * These three declarations used to be Tailwind utilities written inline
+   * (`pointer-events-none absolute inset-0`). Tailwind is configured for this
+   * repo's demo site only, so the classes were absent from the published
+   * stylesheet and the layer collapsed to a zero-size inline span in every
+   * consumer project — the lighting was visible on the docs site and silently
+   * missing in the package. Keep this in the module.
+   */
+  &__body-overlay {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+  }
+
   &__header {
     display: flex;
     align-items: center;

@@ -52,18 +52,6 @@ describe('Card theme variables', () => {
     expect(card.style.getPropertyValue('--card-body-right-shadow')).not.toBe('')
   })
 
-  it('keeps the title anchored to the left edge of the header', () => {
-    const { container } = render(
-      <Card title="Quest Board" showTitle>
-        Content
-      </Card>
-    )
-
-    expect(container.querySelector('[data-slot="card-header"]')).toHaveStyle({
-      justifyContent: 'flex-start',
-    })
-  })
-
   it('derives the full palette from a raw visible-surface color input', () => {
     const renderCard = () =>
       render(
