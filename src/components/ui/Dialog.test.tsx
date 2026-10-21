@@ -15,7 +15,18 @@ describe('Dialog', () => {
   })
 
   afterEach(() => {
-    vi.useRealTimers()
+    // `Dialog.confirm` mounts its own root and removes it after the exit
+    // animation. Switching back to real timers first would strand that timer,
+    // so flush it here and drop anything still attached — otherwise the next
+    // case finds two dialogs.
+    try {
+      act(() => {
+        vi.advanceTimersByTime(DIALOG_EXIT_MS + 400)
+      })
+    } finally {
+      document.querySelectorAll('#star-dialog-confirm-root').forEach((node) => node.remove())
+      vi.useRealTimers()
+    }
   })
 
   describe('基础渲染', () => {
@@ -590,4 +601,4 @@ describe('Dialog', () => {
       expect(document.getElementById(describedBy!)).toHaveTextContent('一句话说明')
     })
   })
-})
+});

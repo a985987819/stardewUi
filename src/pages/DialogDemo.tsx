@@ -101,7 +101,7 @@ const apiData = {
   zh: [
     { property: 'open', description: '受控可见性；不传则由组件自持状态', type: 'boolean', default: '-' },
     { property: 'defaultOpen', description: '非受控模式的初始可见性', type: 'boolean', default: 'false' },
-    { property: 'onOpenChange', description: '打开与关闭时触发，参数为新的可见性', type: '(open: boolean) => void', default: '-' },
+    { property: 'onOpenChange', description: '打开与关闭时触发，参数为新的可见性', type: '(open: boolean) => void', default: '-' }, { property: 'portalContainer', description: '挂载遮罩的容器；默认 document.body。Shadow DOM、iframe 或样式隔离容器里改传该节点', type: 'HTMLElement | null', default: 'document.body' },
     { property: 'content', description: '内容或分页内容', type: 'string | string[]', default: '-', required: true },
     { property: 'title', description: '标题', type: 'string', default: '-' },
     { property: 'image', description: '右侧角色立绘', type: 'string', default: '-' },
@@ -126,7 +126,7 @@ const apiData = {
   en: [
     { property: 'open', description: 'Controlled visibility; omit to let the dialog own it.', type: 'boolean', default: '-' },
     { property: 'defaultOpen', description: 'Starting visibility for the uncontrolled mode.', type: 'boolean', default: 'false' },
-    { property: 'onOpenChange', description: 'Fires on open and on close with the next visibility.', type: '(open: boolean) => void', default: '-' },
+    { property: 'onOpenChange', description: 'Fires on open and on close with the next visibility.', type: '(open: boolean) => void', default: '-' }, { property: 'portalContainer', description: 'Element the overlay is portalled into. Defaults to document.body; pass your own node inside a Shadow DOM, iframe, or style-isolated wrapper.', type: 'HTMLElement | null', default: 'document.body' },
     { property: 'content', description: 'Content or paged content.', type: 'string | string[]', default: '-', required: true },
     { property: 'title', description: 'Dialog title.', type: 'string', default: '-' },
     { property: 'image', description: 'Portrait shown on the right.', type: 'string', default: '-' },

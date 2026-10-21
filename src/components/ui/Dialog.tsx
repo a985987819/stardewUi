@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
+import { createRoot } from 'react-dom/client'
 import { classNames } from '../../utils/classNames'
+import { dictionaries } from '../../i18n'
 import { StarCard } from './Card'
 import StarNineSliceButton from './NineSliceButton'
 import StarTypewriter from './Typewriter'
@@ -113,6 +115,15 @@ export interface StarDialogProps {
    */
   onOpenChange?: (open: boolean) => void
   onClose?: () => void
+  /**
+   * Element the overlay is portalled into. Defaults to `document.body`.
+   *
+   * Reach for it when the page lives somewhere `body` cannot paint over — a
+   * Shadow DOM host, an iframe document, or a style-isolation wrapper. The
+   * imperative `StarDialog.confirm()` uses it to keep its whole tree inside the
+   * node it created, so tearing that node down takes the dialog with it.
+   */
+  portalContainer?: HTMLElement | null
 }
 
 function StarDialog({
@@ -139,6 +150,7 @@ function StarDialog({
   roleLabel,
   waitingText,
   onOpenChange,
+  portalContainer,
   onClose,
 }: StarDialogProps) {
   // Uncontrolled support, following the same `prop ?? internal` shape the input
@@ -410,7 +422,7 @@ function StarDialog({
 
   if (!rendered) return null
 
-  const portalTarget = typeof document !== 'undefined' ? document.body : null
+  const portalTarget = portalContainer ?? (typeof document !== 'undefined' ? document.body : null)
 
   if (!portalTarget) return null
   const dialogLabel = typeof title === 'string' ? title : undefined
@@ -575,6 +587,123 @@ function StarDialog({
     portalTarget
   )
 }
+
+/**
+ * Arguments for `StarDialog.confirm()`. Everything the declarative component
+ * takes except the parts the promise owns: visibility, actions, and the close
+ * callbacks.
+ */
+export type DialogConfirmOptions = Omit<
+  StarDialogProps,
+  'open' | 'defaultOpen' | 'actions' | 'footer' | 'onOpenChange' | 'onClose'
+> & {
+  /** Confirm button label; falls back to the dictionary's 确认 / Confirm. */
+  confirmLabel?: string
+  /** Cancel button label; falls back to the dictionary's 取消 / Cancel. */
+  cancelLabel?: string
+  /** Accent of the confirm button. Defaults to `default`, like the built-in footer. */
+  confirmVariant?: DialogAction['variant']
+}
+
+const CONFIRM_HOST_ID = 'star-dialog-confirm-root'
+
+/**
+ * Ask a yes/no question and resolve with the answer.
+ *
+ * The declarative form is right when the dialog is part of the page's state.
+ * It is the wrong tool for "delete this row": that flow needs a `useState`, a
+ * pair of handlers, and a place to keep the pending row — three pieces of
+ * ceremony for one boolean, repeated in every list that can delete something.
+ *
+ * ```tsx
+ * if (await StarDialog.confirm({ title: '出售作物', content: '确定出售 12 个草莓？' })) {
+ *   sell()
+ * }
+ * ```
+ *
+ * Resolves `false` for every dismissal path — cancel, the mask, Escape, and
+ * the case where there is no DOM to render into (SSR).
+ */
+async function confirmDialog(options: DialogConfirmOptions): Promise<boolean> {
+  if (typeof document === 'undefined') return false
+
+  const {
+    confirmLabel,
+    cancelLabel,
+    confirmVariant = 'default',
+    ...dialogProps
+  } = options
+
+  // This tree is mounted into its own React root, so it does not inherit an
+  // `I18nProvider` — context does not cross roots. The document language is
+  // what `I18nProvider` writes on every language change, so reading it here is
+  // the one signal that still reaches us.
+  const lang = document.documentElement.lang === 'en' ? 'en' : 'zh'
+  const dict = dictionaries[lang]
+  const resolvedConfirm = confirmLabel ?? dict['ui.dialog.confirm']
+  const resolvedCancel = cancelLabel ?? dict['ui.dialog.cancel']
+
+  return new Promise<boolean>((resolve) => {
+    const host = document.createElement('div')
+    host.id = CONFIRM_HOST_ID
+    document.body.appendChild(host)
+    const root = createRoot(host)
+    let settled = false
+
+    function ConfirmHost() {
+      // Starts open. The declarative component needs a frame to run its
+      // entrance transition, but a confirmation is a modal the caller is
+      // already waiting on — mounting it closed would spend a frame on
+      // nothing and make the promise's resolution harder to observe.
+      const [open, setOpen] = useState(true)
+
+      const finish = (value: boolean) => {
+        if (settled) return
+        settled = true
+        setOpen(false)
+        resolve(value)
+        // The dialog keeps its portal alive for the exit animation, so the host
+        // has to outlive the promise by that much before it can be removed.
+        setTimeout(() => {
+          root.unmount()
+          host.remove()
+        }, OVERLAY_EXIT_TOTAL_MS + 60)
+      }
+
+      return (
+        <StarDialog
+          {...dialogProps}
+          // A confirmation is read, not performed; typing it out delays the
+          // answer. Pass `typewriter` explicitly to opt back in.
+          typewriter={dialogProps.typewriter ?? false}
+          open={open}
+          // Keep the overlay inside the node we created, so unmounting this
+          // root takes the portal with it instead of leaving it on `body`.
+          portalContainer={host}
+          onOpenChange={(next) => {
+            // Only fires when the resolved `open` actually changes, which in
+            // this controlled host means it does not fire at all.
+            if (!next) finish(false)
+          }}
+          onClose={() => {
+            // Mask, Escape, and the close button all funnel through
+            // `requestClose`, which reports here rather than through
+            // `onOpenChange` (a controlled dialog never flips its own `open`).
+            finish(false)
+          }}
+          actions={[
+            { label: resolvedConfirm, variant: confirmVariant, onClick: () => finish(true) },
+            { label: resolvedCancel, onClick: () => finish(false) },
+          ]}
+        />
+      )
+    }
+
+    root.render(<ConfirmHost />)
+  })
+}
+
+StarDialog.confirm = confirmDialog
 
 export default StarDialog
 
