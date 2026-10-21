@@ -106,3 +106,89 @@ describe('Select', () => {
     expect(container.firstElementChild).toHaveClass(styles['star-select--large'])
   })
 })
+
+/**
+ * The trigger declared `aria-haspopup="listbox"` from the start, which is a
+ * promise of the listbox keyboard contract. Before these tests the only key it
+ * listened for was Escape, so ↓ jumped the focus out of the control entirely.
+ */
+describe('Select keyboard', () => {
+  const openWithKeyboard = () => {
+    const trigger = screen.getByRole('button', { name: '作物' })
+    fireEvent.keyDown(trigger, { key: 'ArrowDown' })
+    return trigger
+  }
+
+  it('opens from the trigger with an arrow key and activates the first option', () => {
+    render(<Select options={options} aria-label="作物" />)
+
+    openWithKeyboard()
+
+    const listbox = screen.getByRole('listbox', { name: '作物' })
+    expect(listbox).toBeInTheDocument()
+    expect(listbox).toHaveAttribute('aria-activedescendant')
+    expect(screen.getByRole('option', { name: '防风草' })).toHaveAttribute('data-active')
+  })
+
+  it('moves the active option and commits it with Enter', () => {
+    const onChange = vi.fn()
+    render(<Select options={options} onChange={onChange} aria-label="作物" />)
+
+    openWithKeyboard()
+    const listbox = screen.getByRole('listbox', { name: '作物' })
+
+    fireEvent.keyDown(listbox, { key: 'ArrowDown' })
+    expect(screen.getByRole('option', { name: '土豆' })).toHaveAttribute('data-active')
+
+    fireEvent.keyDown(listbox, { key: 'Enter' })
+
+    expect(onChange).toHaveBeenCalledWith('potato')
+    expect(screen.queryByRole('listbox', { name: '作物' })).not.toBeInTheDocument()
+  })
+
+  it('skips disabled options while moving', () => {
+    render(<Select options={options} aria-label="作物" />)
+
+    openWithKeyboard()
+    const listbox = screen.getByRole('listbox', { name: '作物' })
+
+    // 防风草 → 土豆 → (草莓 is disabled) stays on 土豆 at the end of the list.
+    fireEvent.keyDown(listbox, { key: 'ArrowDown' })
+    fireEvent.keyDown(listbox, { key: 'ArrowDown' })
+
+    expect(screen.getByRole('option', { name: '土豆' })).toHaveAttribute('data-active')
+    expect(screen.getByRole('option', { name: '草莓' })).not.toHaveAttribute('data-active')
+  })
+
+  it('jumps to the ends with Home and End', () => {
+    render(<Select options={options} aria-label="作物" />)
+
+    openWithKeyboard()
+    const listbox = screen.getByRole('listbox', { name: '作物' })
+
+    fireEvent.keyDown(listbox, { key: 'End' })
+    expect(screen.getByRole('option', { name: '土豆' })).toHaveAttribute('data-active')
+
+    fireEvent.keyDown(listbox, { key: 'Home' })
+    expect(screen.getByRole('option', { name: '防风草' })).toHaveAttribute('data-active')
+  })
+
+  it('returns focus to the trigger on Escape', () => {
+    render(<Select options={options} aria-label="作物" />)
+
+    const trigger = openWithKeyboard()
+    fireEvent.keyDown(screen.getByRole('listbox', { name: '作物' }), { key: 'Escape' })
+
+    expect(screen.queryByRole('listbox', { name: '作物' })).not.toBeInTheDocument()
+    expect(trigger).toHaveFocus()
+  })
+
+  it('jumps to a matching label when the visitor types', () => {
+    render(<Select options={options} aria-label="作物" />)
+
+    openWithKeyboard()
+    fireEvent.keyDown(screen.getByRole('listbox', { name: '作物' }), { key: '土' })
+
+    expect(screen.getByRole('option', { name: '土豆' })).toHaveAttribute('data-active')
+  })
+})

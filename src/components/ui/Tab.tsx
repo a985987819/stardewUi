@@ -1,13 +1,16 @@
 import {
+  forwardRef,
   useState,
   useRef,
   useEffect,
   useCallback,
   useId,
   useLayoutEffect,
+  type ForwardedRef,
   type ReactNode,
   type CSSProperties,
   type HTMLAttributes,
+  type KeyboardEvent,
 } from 'react'
 import { classNames } from '../../utils/classNames'
 import styles from './Tab.module.scss'
@@ -42,7 +45,7 @@ export interface StarTabProps extends Omit<HTMLAttributes<HTMLDivElement>, 'onCh
   external?: boolean
 }
 
-function StarTab({
+const StarTab = forwardRef<HTMLDivElement, StarTabProps>(function StarTab({
   items,
   activeKey,
   defaultActiveKey,
@@ -51,7 +54,7 @@ function StarTab({
   external = false,
   className,
   ...rest
-}: StarTabProps) {
+}: StarTabProps, ref: ForwardedRef<HTMLDivElement>) {
   const [internalKey, setInternalKey] = useState(defaultActiveKey ?? items[0]?.key)
   const currentKey = activeKey ?? internalKey
 
@@ -105,24 +108,89 @@ function StarTab({
     onChange?.(key)
   }
 
+  const tabNodes = useRef<Array<HTMLButtonElement | null>>([])
+
+  const enabledIndexes = items.reduce<number[]>((acc, item, index) => {
+    if (!item.disabled) acc.push(index)
+    return acc
+  }, [])
+
+  const focusTabAt = (index: number) => {
+    const item = items[index]
+    if (!item) return
+    tabNodes.current[index]?.focus()
+    handleSelect(item.key, item.disabled)
+  }
+
+  /**
+   * WAI-ARIA Tabs keyboard model. `role="tablist"` is a promise that the arrow
+   * keys walk the tabs — without this the only way to change tabs is Tab (which
+   * leaves the list) or the mouse. Selection follows focus, which is the
+   * automatic-activation variant the APG recommends when panels render fast.
+   */
+  const handleNavKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    if (enabledIndexes.length === 0) return
+
+    const position = enabledIndexes.indexOf(activeIndex)
+    const step = (delta: number) => {
+      const from = position === -1 ? (delta > 0 ? -1 : 0) : position
+      const next = (from + delta + enabledIndexes.length) % enabledIndexes.length
+      focusTabAt(enabledIndexes[next])
+    }
+
+    switch (event.key) {
+      case 'ArrowRight':
+      case 'ArrowDown':
+        event.preventDefault()
+        step(1)
+        break
+      case 'ArrowLeft':
+      case 'ArrowUp':
+        event.preventDefault()
+        step(-1)
+        break
+      case 'Home':
+        event.preventDefault()
+        focusTabAt(enabledIndexes[0])
+        break
+      case 'End':
+        event.preventDefault()
+        focusTabAt(enabledIndexes[enabledIndexes.length - 1])
+        break
+      default:
+        break
+    }
+  }
+
   const activeItem = items.find((item) => item.key === currentKey)
 
   const isBottom = position === 'bottom'
 
   const nav = (
     <div className={styles['star-tab__nav-wrapper']}>
-      <div ref={navRef} className={styles['star-tab__nav']} role="tablist">
+      <div
+        ref={navRef}
+        className={styles['star-tab__nav']}
+        role="tablist"
+        onKeyDown={handleNavKeyDown}
+      >
         {items.map((item, index) => {
           const isActive = item.key === currentKey
           return (
             <button
               key={item.key}
+              ref={(node) => {
+                tabNodes.current[index] = node
+              }}
               id={`${tabIdPrefix}-tab-${index}`}
               type="button"
               role="tab"
               data-tab-key={item.key}
               aria-selected={isActive}
               aria-controls={panelId}
+              // One tab stop for the whole strip: Tab enters the list, arrows
+              // move inside it. This is the roving tabindex the APG asks for.
+              tabIndex={isActive ? 0 : -1}
               className={classNames(
                 styles['star-tab__item'],
                 isActive && styles['star-tab__item--active'],
@@ -175,6 +243,7 @@ function StarTab({
   return (
     <div
       {...rest}
+      ref={ref}
       className={classNames(
         styles['star-tab'],
         isBottom && styles['star-tab--bottom'],
@@ -189,6 +258,6 @@ function StarTab({
       {external && isBottom ? nav : null}
     </div>
   )
-}
+})
 
 export default StarTab

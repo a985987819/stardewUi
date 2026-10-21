@@ -283,6 +283,14 @@ $select-hover-glow: var(--star-raw-hex-f4c46a);
     background: $select-row-hover;
   }
 
+  // The keyboard cursor. `aria-activedescendant` moves this without moving
+  // focus, so it needs the same visual weight hover has — otherwise arrow keys
+  // appear to do nothing at all.
+  &[data-active]:not(:disabled) {
+    background: $select-row-hover;
+    box-shadow: inset 3px 0 0 $select-accent;
+  }
+
   &:focus-visible {
     outline: 2px solid $select-accent;
     outline-offset: -2px;

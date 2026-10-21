@@ -112,3 +112,66 @@ describe('Tab', () => {
     })
   })
 })
+
+/**
+ * `role="tablist"` is a keyboard promise: arrows walk the tabs and the strip is
+ * a single tab stop. The roles shipped before the behaviour did, so a keyboard
+ * user had to press Tab to leave the list and come back to it to change tabs.
+ */
+describe('Tab keyboard navigation', () => {
+  it('exposes one tab stop, on the active tab', () => {
+    render(<Tab items={items} />)
+
+    expect(screen.getByRole('tab', { name: '春天' })).toHaveAttribute('tabindex', '0')
+    expect(screen.getByRole('tab', { name: '夏天' })).toHaveAttribute('tabindex', '-1')
+  })
+
+  it('moves and selects with the arrow keys', () => {
+    const handleChange = vi.fn()
+    render(<Tab items={items} onChange={handleChange} />)
+
+    fireEvent.keyDown(screen.getByRole('tablist'), { key: 'ArrowRight' })
+
+    expect(handleChange).toHaveBeenCalledWith('summer')
+    expect(screen.getByRole('tab', { name: '夏天' })).toHaveAttribute('aria-selected', 'true')
+    expect(screen.getByText('夏季内容')).toBeInTheDocument()
+  })
+
+  it('steps over disabled tabs', () => {
+    const handleChange = vi.fn()
+    render(<Tab items={items} onChange={handleChange} />)
+
+    const list = screen.getByRole('tablist')
+
+    // 春天 → 夏天 → (冬天 is disabled, wraps to) 春天
+    fireEvent.keyDown(list, { key: 'ArrowRight' })
+    fireEvent.keyDown(list, { key: 'ArrowRight' })
+
+    expect(handleChange).toHaveBeenLastCalledWith('spring')
+    expect(screen.getByRole('tab', { name: '冬天' })).toHaveAttribute('aria-selected', 'false')
+  })
+
+  it('wraps in both directions and honours Home / End', () => {
+    render(<Tab items={items} />)
+
+    const list = screen.getByRole('tablist')
+
+    fireEvent.keyDown(list, { key: 'ArrowLeft' })
+    expect(screen.getByRole('tab', { name: '夏天' })).toHaveAttribute('aria-selected', 'true')
+
+    fireEvent.keyDown(list, { key: 'Home' })
+    expect(screen.getByRole('tab', { name: '春天' })).toHaveAttribute('aria-selected', 'true')
+
+    fireEvent.keyDown(list, { key: 'End' })
+    expect(screen.getByRole('tab', { name: '夏天' })).toHaveAttribute('aria-selected', 'true')
+  })
+
+  it('ignores keys it does not own', () => {
+    const handleChange = vi.fn()
+    render(<Tab items={items} onChange={handleChange} />)
+
+    fireEvent.keyDown(screen.getByRole('tablist'), { key: 'a' })
+
+    expect(handleChange).not.toHaveBeenCalled()
+  })
+})
