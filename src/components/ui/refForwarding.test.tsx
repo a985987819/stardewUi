@@ -2,7 +2,7 @@ import '@testing-library/jest-dom/vitest'
 import { createRef } from 'react'
 import { render, screen } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
-import { StarCheckbox, StarInput, StarRadio, StarRating, StarSelect, StarSwitch, StarTextarea } from './index'
+import { StarCard, StarCheckbox, StarCollapse, StarInput, StarPagination, StarRadio, StarRating, StarSelect, StarSkeleton, StarSwitch, StarTab, StarTag, StarTextarea } from './index'
 
 /**
  * Ref forwarding for the components that render a natively focusable element.
@@ -93,5 +93,76 @@ describe('interactive components expose a usable ref', () => {
     // Rerendering must not detach either ref.
     rerender(<StarTextarea ref={ref} aria-label="Note" autoFocus defaultValue="text" />)
     expect(ref.current).toBeInstanceOf(HTMLTextAreaElement)
+  })
+})
+
+/**
+ * Layout components had no ref at all: measuring a card, scrolling a list to a
+ * collapsed section, or anchoring a popover to a tag meant `querySelector` on a
+ * CSS-Modules hashed class name — which is to say, guessing. The refs here are
+ * plain DOM handles; none of these components receive focus themselves.
+ */
+describe('layout components expose their root node', () => {
+  it('StarCard forwards the card element', () => {
+    const ref = createRef<HTMLDivElement>()
+    render(
+      <StarCard ref={ref} title="Quest" showTitle>
+        Body
+      </StarCard>
+    )
+
+    expect(ref.current).toBeInstanceOf(HTMLDivElement)
+    // The root, not the header/body slot that also carries `data-slot`.
+    expect(ref.current).not.toHaveAttribute('data-slot')
+    expect(ref.current).toContainElement(screen.getByText('Body'))
+  })
+
+  it('StarTag forwards the tag element', () => {
+    const ref = createRef<HTMLSpanElement>()
+    render(<StarTag ref={ref}>Spring</StarTag>)
+
+    expect(ref.current).toBeInstanceOf(HTMLSpanElement)
+    expect(ref.current).toHaveTextContent('Spring')
+  })
+
+  it('StarCollapse forwards the group root', () => {
+    const ref = createRef<HTMLDivElement>()
+    render(<StarCollapse ref={ref} items={[{ key: 'a', label: 'A', content: 'body' }]} />)
+
+    expect(ref.current).toBeInstanceOf(HTMLDivElement)
+    expect(ref.current).toBe(screen.getByRole('group'))
+  })
+
+  it('StarSkeleton forwards the root without dropping its own measurement ref', () => {
+    // This one already held an internal ref to derive the ambient palette; the
+    // public ref has to merge with it rather than replace it.
+    const ref = createRef<HTMLDivElement>()
+    render(<StarSkeleton ref={ref} />)
+
+    expect(ref.current).toBeInstanceOf(HTMLDivElement)
+    expect(ref.current).toHaveAttribute('aria-busy', 'true')
+  })
+
+  it('StarPagination forwards the nav landmark', () => {
+    const ref = createRef<HTMLElement>()
+    render(<StarPagination ref={ref} total={45} />)
+
+    expect(ref.current).toBeInstanceOf(HTMLElement)
+    expect(ref.current?.tagName).toBe('NAV')
+  })
+
+  it('StarTab forwards the outer container', () => {
+    const ref = createRef<HTMLDivElement>()
+    render(<StarTab ref={ref} items={[{ key: 'a', label: 'A', content: 'body' }]} />)
+
+    expect(ref.current).toBeInstanceOf(HTMLDivElement)
+    expect(ref.current).toContainElement(screen.getByRole('tablist'))
+  })
+
+  it('keeps Card.Image and Card.Meta attached through the forwardRef wrapper', () => {
+    // `Object.assign` on a forwardRef result is easy to lose in a refactor, and
+    // the failure is a runtime `undefined` rather than a type error.
+    expect(StarCard.Image).toBeTypeOf('function')
+    expect(StarCard.Meta).toBeTypeOf('function')
   })
 })

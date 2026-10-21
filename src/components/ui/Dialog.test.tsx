@@ -531,4 +531,63 @@ describe('Dialog', () => {
       })
     })
   })
+
+  /**
+   * `content` used to be `string | string[]`. Everything the component does with
+   * it — typewriter, paging — only makes sense for text, so a node was simply
+   * not representable, and a dialog could not hold a form or a list.
+   */
+  describe('node content', () => {
+    it('renders arbitrary nodes in the body without typing them out', async () => {
+      render(
+        <Dialog
+          open={true}
+          title="新建委托"
+          content={
+            <form aria-label="委托表单">
+              <input aria-label="委托人" />
+              <button type="submit">提交</button>
+            </form>
+          }
+        />
+      )
+
+      await waitFor(() => {
+        expect(screen.getByRole('form', { name: '委托表单' })).toBeInTheDocument()
+      })
+      expect(screen.getByLabelText('委托人')).toBeInTheDocument()
+      // A node has no characters to reveal; treating it as "still typing" would
+      // leave the footer behind an animation that never finishes.
+      expect(screen.queryByText('等待标题完成...')).not.toBeInTheDocument()
+    })
+
+    it('still pages through an array of nodes', async () => {
+      render(
+        <Dialog
+          open={true}
+          content={[<p key="a">第一页节点</p>, <p key="b">第二页节点</p>]}
+        />
+      )
+
+      await waitFor(() => {
+        expect(screen.getByText('第一页节点')).toBeInTheDocument()
+      })
+
+      fireEvent.keyDown(window, { key: 'ArrowRight' })
+
+      await waitFor(() => {
+        expect(screen.getByText('第二页节点')).toBeInTheDocument()
+      })
+    })
+
+    it('describes the dialog with its body', async () => {
+      render(<Dialog open={true} title="提示" content="一句话说明" typewriter={false} />)
+
+      const dialog = await screen.findByRole('dialog')
+      const describedBy = dialog.getAttribute('aria-describedby')
+
+      expect(describedBy).toBeTruthy()
+      expect(document.getElementById(describedBy!)).toHaveTextContent('一句话说明')
+    })
+  })
 })

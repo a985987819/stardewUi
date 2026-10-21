@@ -1,13 +1,16 @@
 // Batch: 2026-09-27 P0 batch — internal marker for tooling only; no runtime effect.
 import {
+  forwardRef,
   useLayoutEffect,
   useRef,
   useState,
   type CSSProperties,
+  type ForwardedRef,
   type HTMLAttributes,
   type ReactNode,
 } from 'react'
 import { classNames } from '../../utils/classNames'
+import { mergeRefs } from '../../utils/mergeRefs'
 import { createSteppedRectClipPath } from '../../utils/pixelCorners'
 import styles from './Skeleton.module.scss'
 
@@ -156,7 +159,7 @@ const useAmbientSkeletonPalette = () => {
  * colour (hue kept, saturation toned down hard), so the placeholder melts
  * into whatever surface it is laid on instead of fighting it.
  */
-function StarSkeleton({
+const StarSkeleton = forwardRef<HTMLDivElement, StarSkeletonProps>(function StarSkeleton({
   loading = true,
   rows = 3,
   title = true,
@@ -167,7 +170,7 @@ function StarSkeleton({
   className,
   style,
   ...rest
-}: StarSkeletonProps) {
+}: StarSkeletonProps, ref: ForwardedRef<HTMLDivElement>) {
   const { rootRef, palette } = useAmbientSkeletonPalette()
 
   if (!loading) return <>{children}</>
@@ -192,7 +195,7 @@ function StarSkeleton({
   return (
     <div
       {...rest}
-      ref={rootRef}
+      ref={mergeRefs(rootRef, ref)}
       aria-busy="true"
       className={classNames(
         styles['star-skeleton'],
@@ -229,7 +232,7 @@ function StarSkeleton({
       </div>
     </div>
   )
-}
+})
 
 export { StarSkeleton }
 export default StarSkeleton

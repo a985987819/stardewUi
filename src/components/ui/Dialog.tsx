@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { classNames } from '../../utils/classNames'
 import { StarCard } from './Card'
@@ -56,7 +56,16 @@ export interface StarDialogProps {
   /** Starting visibility for the uncontrolled mode. */
   defaultOpen?: boolean
   title?: string
-  content: string | string[]
+  /**
+   * Dialog body. An array becomes a paged dialog (one entry per page).
+   *
+   * Strings get the typewriter treatment; any other node is rendered as-is and
+   * skips the typing delay entirely — a form cannot be "typed out". Before this
+   * was widened, `content` only accepted strings, so the center of the dialog
+   * could not hold a form, a list, or an image at all: the only escape was the
+   * footer, which is a fixed-height strip.
+   */
+  content: ReactNode | ReactNode[]
   image?: string
   name?: string
   actions?: DialogAction[] | null
@@ -136,6 +145,8 @@ function StarDialog({
   // components use. `open` became optional, so without this a caller who omits
   // it would get a dialog that never opens.
   const [internalOpen, setInternalOpen] = useState(defaultOpen)
+  const uid = useId()
+  const contentId = `${uid}-dialog-content`
   const isControlled = openProp !== undefined
   const open = isControlled ? openProp : internalOpen
   const [rendered, setRendered] = useState(open)
@@ -154,6 +165,13 @@ function StarDialog({
 
   const pages = useMemo(() => (Array.isArray(content) ? content : [content]), [content])
   const totalPages = pages.length
+  const currentPageContent = pages[currentPage] ?? null
+  // Only strings can be typed out. A node is shown immediately, which also
+  // means "next" must not stop to finish an animation that never started.
+  const contentIsTyped = typewriter && typeof currentPageContent === 'string'
+  const contentDone = !contentIsTyped || contentComplete
+  const titleIsTyped = typewriter && typeof title === 'string' && Boolean(title)
+  const titleDone = !titleIsTyped || titleComplete
   const isFirstPage = currentPage === 0
   const isLastPage = currentPage >= totalPages - 1
 
@@ -274,11 +292,11 @@ function StarDialog({
   }, [isFirstPage])
 
   const handleNext = useCallback(() => {
-    if (typewriter && (!titleComplete || !contentComplete)) {
-      if (!titleComplete) {
+    if (!titleDone || !contentDone) {
+      if (!titleDone) {
         setTitleCompleteTrigger((value) => value + 1)
       }
-      if (!contentComplete) {
+      if (!contentDone) {
         setContentCompleteTrigger((value) => value + 1)
       }
       return
@@ -287,7 +305,7 @@ function StarDialog({
     if (!isLastPage) {
       setCurrentPage((page) => Math.min(page + 1, totalPages - 1))
     }
-  }, [contentComplete, isLastPage, titleComplete, totalPages, typewriter])
+  }, [contentDone, isLastPage, titleDone, totalPages])
 
   /**
    * Every dismissal path funnels through here so the uncontrolled mode has a
@@ -316,18 +334,14 @@ function StarDialog({
   }, [])
 
   const handleContentClick = useCallback(() => {
-    if (!typewriter) {
-      return
-    }
-
-    if (!titleComplete) {
+    if (!titleDone) {
       setTitleCompleteTrigger((value) => value + 1)
     }
 
-    if (!contentComplete) {
+    if (!contentDone) {
       setContentCompleteTrigger((value) => value + 1)
     }
-  }, [contentComplete, titleComplete, typewriter])
+  }, [contentDone, titleDone])
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -419,14 +433,15 @@ function StarDialog({
         role="dialog"
         aria-modal="true"
         aria-label={dialogLabel}
+        // `aria-modal` promises a contained, self-describing dialog. The label
+        // comes from `title`; this ties the body to it so a screen reader reads
+        // the message, not just the heading.
+        aria-describedby={contentId}
         data-state={motionState}
         onClick={(event) => event.stopPropagation()}
       >
         <StarCard
-          className={classNames(
-            styles['stardew-dialog__shell'],
-            hasSidebar && styles['stardew-dialog__shell--with-sidebar']
-          )}
+          className={styles['stardew-dialog__shell']}
           title={
             typewriter && !titleComplete && title ? (
               <StarTypewriter
@@ -445,26 +460,27 @@ function StarDialog({
           <div className={styles['stardew-dialog__inner']}>
             <div className={styles['stardew-dialog__content-panel']}>
               <div
+                id={contentId}
                 className={classNames(
                   styles['stardew-dialog__content'],
-                  typewriter && (!titleComplete || !contentComplete) && styles['stardew-dialog__content--typing']
+                  (!titleDone || !contentDone) && styles['stardew-dialog__content--typing']
                 )}
                 onClick={handleContentClick}
               >
-                {typewriter ? (
-                  titleComplete ? (
+                {titleDone ? (
+                  contentIsTyped ? (
                     <StarTypewriter
-                      text={pages[currentPage]}
+                      text={currentPageContent as string}
                       speed={typewriterSpeed}
                       key={`content-${contentKey}`}
                       onComplete={handleContentComplete}
                       completeTrigger={contentCompleteTrigger}
                     />
                   ) : (
-                    <span className={styles['stardew-dialog__waiting']}>{resolvedWaiting}</span>
+                    currentPageContent
                   )
                 ) : (
-                  pages[currentPage]
+                  <span className={styles['stardew-dialog__waiting']}>{resolvedWaiting}</span>
                 )}
               </div>
 

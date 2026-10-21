@@ -104,6 +104,13 @@ describe('Pagination', () => {
 })
 
 describe('Pagination size changer', () => {
+  // The control is a StarSelect now, not a native <select>: the closed state had
+  // been themed while the open dropdown fell back to the OS.
+  const choosePageSize = (triggerName: string, value: string) => {
+    fireEvent.click(screen.getByRole('button', { name: triggerName }))
+    fireEvent.click(screen.getByRole('option', { name: value }))
+  }
+
   it('starts at defaultPageSize and re-anchors the page when the size changes', () => {
     const onChange = vi.fn()
     const onShowSizeChange = vi.fn()
@@ -123,9 +130,7 @@ describe('Pagination size changer', () => {
     expect(screen.getByRole('button', { name: '第 9 页' })).toHaveAttribute('aria-current', 'page')
 
     // First visible item was 41; at 20 per page that re-anchors to page 3 of 3.
-    fireEvent.change(screen.getByRole('combobox', { name: '每页条数' }), {
-      target: { value: '20' },
-    })
+    choosePageSize('每页条数', '20')
     expect(onShowSizeChange).toHaveBeenCalledWith(3, 20)
     expect(onChange).toHaveBeenCalledWith(3, 20)
     expect(screen.getByRole('button', { name: '第 3 页' })).toHaveAttribute('aria-current', 'page')
@@ -137,9 +142,7 @@ describe('Pagination size changer', () => {
       <Pagination total={45} pageSize={10} current={2} showSizeChanger pageSizeOptions={[5, 10]} onChange={onChange} />,
     )
 
-    fireEvent.change(screen.getByRole('combobox', { name: '每页条数' }), {
-      target: { value: '5' },
-    })
+    choosePageSize('每页条数', '5')
 
     // The callback reports the re-anchored page at the new size...
     expect(onChange).toHaveBeenCalledWith(3, 5)
@@ -150,8 +153,11 @@ describe('Pagination size changer', () => {
   it('joins the active size into the options when it is missing', () => {
     render(<Pagination total={45} pageSize={7} showSizeChanger />)
 
-    const combo = screen.getByRole('combobox', { name: '每页条数' })
-    expect(combo).toHaveValue('7')
+    const trigger = screen.getByRole('button', { name: '每页条数' })
+    expect(trigger).toHaveTextContent('7')
+
+    fireEvent.click(trigger)
+    expect(screen.getByRole('option', { name: '7' })).toHaveAttribute('aria-selected', 'true')
   })
 
   // The prev / next / per-page labels used to be English-only literals, so a
@@ -175,6 +181,6 @@ describe('Pagination size changer', () => {
     // 45 items at 10 per page is 5 pages, and the pager starts on page 1.
     expect(screen.getByRole('button', { name: 'Page 1' })).toHaveAttribute('aria-current', 'page')
     expect(screen.getByRole('button', { name: 'Page 5' })).toBeInTheDocument()
-    expect(screen.getByRole('combobox', { name: 'Items per page' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Items per page' })).toBeInTheDocument()
   })
 })

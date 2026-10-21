@@ -165,50 +165,16 @@ $pagination-step-ink: var(--star-raw-hex-6a350b);
 }
 
 // Size changer (`showSizeChanger`): a native select dressed as one more chip
-// — the wrapper paints ring and fill like `__step`; the select stays
-// transparent so the native arrow keeps the control honest.
-.star-pagination__size-wrapper {
-  position: relative;
-  display: inline-flex;
-  margin-left: 4px;
-
-  background: $pagination-ring;
-  clip-path: var(--star-pagination-clip);
-
-  box-shadow: 1px 2px 0 $pagination-shadow;
-
-  &::before {
-    content: '';
-    position: absolute;
-    inset: $pagination-frame-width;
-    background: $pagination-surface;
-    clip-path: var(--star-pagination-clip);
-
-    box-shadow: inset 0 2px 0 $pagination-bevel-light;
-  }
-}
-
+// The page-size control is a StarSelect, so its plate (ring, fill, bevel and
+// stepped corners) comes from the select module. This class only sizes it to
+// the page chips and lifts the folded panel above the row it overlaps.
+//
+// It used to be a native <select> inside a hand-drawn wrapper: the closed state
+// matched the theme and the open state was whatever the OS draws.
 .star-pagination__size {
-  position: relative;
-  height: 26px;
-  margin: 0;
-  padding: 0 2px 0 8px;
-  border: 0;
-
-  background: transparent;
-
-  color: inherit;
-  font: inherit;
-  cursor: pointer;
-
-  &:hover {
-    background: $pagination-surface-hover;
-  }
-
-  &:focus-visible {
-    outline: 2px solid var(--star-raw-hex-d7992e);
-    outline-offset: 1px;
-  }
+  width: 74px;
+  margin-left: 4px;
+  z-index: 2;
 }
 
 @media (prefers-reduced-motion: reduce) {

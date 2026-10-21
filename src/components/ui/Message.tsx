@@ -133,8 +133,7 @@ function renderMessages() {
   )
 }
 
-export function message(props: MessageProps | string, options?: MessageOptions | number) {
-  const resolvedOptions = typeof options === 'number' ? { duration: options } : options
+export function message(props: MessageProps | string, options?: MessageOptions | number) {  const resolvedOptions = typeof options === 'number' ? { duration: options } : options
   const config: MessageProps =
     typeof props === 'string' ? { content: props, ...resolvedOptions } : { ...props, ...resolvedOptions }
   const id = `message-${++messageId}`
@@ -171,5 +170,18 @@ message.warning = (content: string, options?: MessageOptions | number) =>
   message({ content, type: 'warning' }, options)
 message.error = (content: string, options?: MessageOptions | number) =>
   message({ content, type: 'error' }, options)
+/**
+ * Clear every toast that is currently on screen.
+ *
+ * The usual reason is a route change: a "saving…" toast fired from the page you
+ * just left should not follow you to the next one. The host node is kept alive
+ * on purpose — unmounting the React root from inside an update it may be
+ * running is how you get a "cannot update an unmounted component" warning, and
+ * the next `message()` reuses it for free.
+ */
+message.destroy = () => {
+  messages.clear()
+  renderMessages()
+}
 
 export default message

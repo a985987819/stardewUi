@@ -1,4 +1,4 @@
-import { useState, type CSSProperties, type HTMLAttributes, type MouseEvent, type ReactNode } from 'react'
+import { forwardRef, useState, type CSSProperties, type ForwardedRef, type HTMLAttributes, type MouseEvent, type ReactNode } from 'react'
 import { X } from 'lucide-react'
 import { classNames } from '../../utils/classNames'
 import { createSteppedRectClipPath } from '../../utils/pixelCorners'
@@ -71,7 +71,7 @@ type TagCssVariables = CSSProperties & {
  * one shared staircase polygon paints the ring, the inset layer paints the
  * parchment fill, so the border stays an even 2px around the stepped corners.
  */
-function StarTag({
+const StarTag = forwardRef<HTMLSpanElement, StarTagProps>(function StarTag({
   tone = 'default',
   color,
   closable = false,
@@ -83,7 +83,7 @@ function StarTag({
   className,
   style,
   ...rest
-}: StarTagProps) {
+}: StarTagProps, ref: ForwardedRef<HTMLSpanElement>) {
   // Uncontrolled support, same `prop ?? internal` shape as the input family.
   const [internalOpen, setInternalOpen] = useState(defaultOpen)
   const isControlled = open !== undefined
@@ -112,6 +112,7 @@ function StarTag({
   return (
     <span
       {...rest}
+      ref={ref}
       className={classNames(
         styles['star-tag'],
         tone !== 'default' && styles[`star-tag--${tone}`],
@@ -137,7 +138,7 @@ function StarTag({
       </span>
     </span>
   )
-}
+})
 
 export { StarTag }
 export default StarTag

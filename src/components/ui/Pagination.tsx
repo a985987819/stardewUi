@@ -1,7 +1,9 @@
 // Batch: 2026-09-27 P0 batch — internal marker for tooling only; no runtime effect.
 import {
+  forwardRef,
   useState,
   type CSSProperties,
+  type ForwardedRef,
   type HTMLAttributes,
   type ReactNode,
 } from 'react'
@@ -9,6 +11,7 @@ import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { resolveAriaLabel } from '../../utils/a11y'
 import { classNames } from '../../utils/classNames'
 import { createSteppedRectClipPath } from '../../utils/pixelCorners'
+import StarSelect from './Select'
 import { useComponentCopy } from './useComponentCopy'
 import styles from './Pagination.module.scss'
 
@@ -81,7 +84,7 @@ function buildChunks(current: number, totalPages: number): PageChunk[] {
  * page at a time: square parchment chips joined like fence posts, the active
  * page darkened like an ink stamp, and ellipsis bridges for long stretches.
  */
-function StarPagination({
+const StarPagination = forwardRef<HTMLElement, StarPaginationProps>(function StarPagination({
   total,
   pageSize,
   defaultPageSize = 10,
@@ -97,7 +100,7 @@ function StarPagination({
   className,
   style,
   ...rest
-}: StarPaginationProps) {
+}: StarPaginationProps, ref: ForwardedRef<HTMLElement>) {
   // The nav and the page-size select previously fell back to English-only
   // literals, so a Chinese screen-reader user heard an English landmark.
   const copy = useComponentCopy()
@@ -154,6 +157,7 @@ function StarPagination({
   return (
     <nav
       {...rest}
+      ref={ref}
       aria-label={resolvedNavLabel}
       className={classNames(styles['star-pagination'], className)}
       style={{ ...cssVariables, ...style }}
@@ -201,20 +205,24 @@ function StarPagination({
       </button>
 
       {showSizeChanger ? (
-        <span className={styles['star-pagination__size-wrapper']}>
-          <select
-            className={styles['star-pagination__size']}
-            value={activeSize}
-            aria-label={ariaLabel ? `${ariaLabel} ${copy.t('ui.pagination.pageSize')}` : copy.t('ui.pagination.pageSize')}
-            onChange={(event) => changeSize(Number(event.target.value))}
-          >
-            {sizeChoices.map((option) => (
-              <option key={option} value={option}>
-                {option}
-              </option>
-            ))}
-          </select>
-        </span>
+        // The pager used to drop a native <select> here while every other
+        // control on the row was a pixel plate — the one place where the theme
+        // stopped at the closed state and the OS took over on open.
+        <StarSelect
+          className={styles['star-pagination__size']}
+          size="small"
+          value={String(activeSize)}
+          options={sizeChoices.map((size) => ({ value: String(size), label: String(size) }))}
+          onChange={(next) => changeSize(Number(next))}
+          aria-label={
+            ariaLabel
+              ? `${ariaLabel} ${copy.t('ui.pagination.pageSize')}`
+              : copy.t('ui.pagination.pageSize')
+          }
+          // The pager's chips are 26px tall; the select's `small` preset is 32
+          // and would set the row's height on its own.
+          style={{ '--select-height': '26px', '--select-font-size': '12px' } as CSSProperties}
+        />
       ) : null}
 
       {showTotal ? (
@@ -227,7 +235,7 @@ function StarPagination({
       ) : null}
     </nav>
   )
-}
+})
 
 export { StarPagination }
 export default StarPagination

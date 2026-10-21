@@ -28,8 +28,7 @@ describe('Message', () => {
     return allElements.find((el) => el.textContent === text && el.children.length === 0) ?? null
   }
 
-  it('mounts the fixed message layer on document.body rather than a transformed app root', async () => {
-    const appRoot = document.createElement('div')
+  it('mounts the fixed message layer on document.body rather than a transformed app root', async () => {    const appRoot = document.createElement('div')
     appRoot.className = 'starApp'
     appRoot.style.transform = 'scale(0.965)'
     document.body.appendChild(appRoot)
@@ -41,6 +40,49 @@ describe('Message', () => {
     await waitForMessage('视口定位消息')
 
     expect(document.getElementById('star-message-root')?.parentElement).toBe(document.body)
+  })
+
+  /**
+   * `message.destroy()` is the "route changed" button: a toast fired by the page
+   * you just left should not follow you to the next one.
+   */
+  describe('destroy', () => {
+    it('clears every visible message at once', async () => {
+      await act(async () => {
+        message.info('第一条', { duration: 0 })
+        message.error('第二条', { duration: 0 })
+      })
+
+      await waitForMessage('第一条')
+      await waitForMessage('第二条')
+
+      await act(async () => {
+        message.destroy()
+      })
+
+      await waitFor(() => {
+        expect(queryMessageContent('第一条')).toBeNull()
+        expect(queryMessageContent('第二条')).toBeNull()
+      })
+    })
+
+    it('keeps the host reusable after a destroy', async () => {
+      await act(async () => {
+        message.info('清理前', { duration: 0 })
+      })
+      await waitForMessage('清理前')
+
+      await act(async () => {
+        message.destroy()
+      })
+
+      await act(async () => {
+        message.success('清理后', { duration: 0 })
+      })
+
+      await waitForMessage('清理后')
+      expect(document.querySelectorAll('#star-message-root')).toHaveLength(1)
+    })
   })
 
   describe('basic rendering', () => {

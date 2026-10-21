@@ -1,8 +1,10 @@
 // Batch: 2026-09-27 P0 batch — internal marker for tooling only; no runtime effect.
 import {
+  forwardRef,
   useId,
   useState,
   type CSSProperties,
+  type ForwardedRef,
   type HTMLAttributes,
   type ReactNode,
 } from 'react'
@@ -59,7 +61,7 @@ type CollapseCssVariables = CSSProperties & {
  * each item is a parchment plate with a clickable header and a pixel chevron
  * that flips open; panels pop in instantly, like a game menu unfolding.
  */
-function StarCollapse({
+const StarCollapse = forwardRef<HTMLDivElement, StarCollapseProps>(function StarCollapse({
   items,
   accordion = false,
   expandIconPosition = 'start',
@@ -70,7 +72,7 @@ function StarCollapse({
   className,
   style,
   ...rest
-}: StarCollapseProps) {
+}: StarCollapseProps, ref: ForwardedRef<HTMLDivElement>) {
   const uid = useId()
   const [innerKeys, setInnerKeys] = useState<Set<string>>(() => new Set(defaultActiveKeys))
   const openKeys = activeKeys ? new Set(activeKeys) : innerKeys
@@ -99,6 +101,7 @@ function StarCollapse({
   return (
     <div
       {...rest}
+      ref={ref}
       role={accordion ? undefined : 'group'}
       aria-label={resolvedAriaLabel}
       className={classNames(styles['star-collapse'], className)}
@@ -176,7 +179,7 @@ function StarCollapse({
       })}
     </div>
   )
-}
+})
 
 export { StarCollapse }
 export default StarCollapse
