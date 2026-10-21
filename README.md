@@ -176,10 +176,20 @@ For assets, SSR / RSC boundaries and the maintainer's release checklist, see
 | Feedback & overlays | `StarDialog`, `StarDrawer`, `StarPopup`, `message`, `StarTypewriter`, `StarAlert` |
 | Dates & navigation | `StarCalendar`, `StarDatePicker`, `StarTab`, `StarPagination` |
 
-Hooks (`useToggle`, `useClipboard`, `useLocalStorage`, `useNineSliceBackground`),
-utilities (`classNames`, `copyToClipboard`, `resolveAssetPath`, the pixel-shape and
+Hooks: `useToggle`, `useClipboard`, `useLocalStorage`, `useNineSliceBackground`,
+`useControllableState`, `useClickOutside`, `useMediaQuery`, `useResizeObserver`, `useFocusTrap`.
+
+Bilingual copy: `I18nProvider` (`lang` / `defaultLang` / `onLangChange` / `messages`)
+plus `interpolate`, `zhDict` and `enDict`. Without a provider the components render
+in Chinese.
+
+Utilities (`classNames`, `copyToClipboard`, `resolveAssetPath`, the pixel-shape and
 nine-slice helpers) and every Props type are exported from the root entry; import
 types with `import type`.
+
+See the [integration guide](docs/consumer-integration.md) for setup, the
+[theming guide](docs/theming.md) for colour and sizing overrides, and the
+[changelog](CHANGELOG.md) for per-version changes.
 
 **Where the full API lives.** Every component page on the live demo ends in an
 API table, bilingual and next to a runnable example:
