@@ -7,7 +7,7 @@
 [![English](https://img.shields.io/badge/README-English-1a1a1a?style=flat-square&logo=github)](README.md)
 [![中文](https://img.shields.io/badge/README-%E4%B8%AD%E6%96%87-1a1a1a?style=flat-square&logo=github)](README_ZH.md)
 
-> 🐣 32 components · two style entry paths, pick one · zero runtime config · ESM / CJS / full types
+> 🐣 40 components · two style entry paths, pick one · zero runtime config · ESM / CJS / full types
 
 A **Stardew Valley-inspired, pixel-art React component library**, built with React,
 TypeScript and Vite. It ships composable UI components plus utilities for dates,
@@ -52,7 +52,7 @@ Live demo (every component has an interactive example and a full API table):
 
 | | |
 | --- | --- |
-| 🧩 **32 components** | Forms, overlays, dates, navigation and feedback — all controlled or uncontrolled |
+| 🧩 **40 components** | Forms, overlays, dates, navigation and feedback — all controlled or uncontrolled |
 | 🎨 **Canvas pixel rendering** | Titles, pixel text and nine-slice buttons are drawn per pixel, not blurred with a filter |
 | ♿ **Accessibility built in** | Focus traps, Esc to close, `aria-modal` and keyboard reachability are not optional |
 | 🏗️ **Zero config** | Pixel assets ship inside the package; nothing to copy into your `public/` |
@@ -379,7 +379,7 @@ doc-site header is a live demo.
 
 ## Say something — honestly, anything
 
-What this library has gained since day one is not the 32 components. It's the
+What this library has gained since day one is not the 40 components. It's the
 bugs **you** ran into. **Every piece of feedback gets read**, including
 "I don't really like this design."
 

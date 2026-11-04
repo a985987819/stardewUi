@@ -7,7 +7,7 @@
 [![English](https://img.shields.io/badge/README-English-1a1a1a?style=flat-square&logo=github)](README.md)
 [![中文](https://img.shields.io/badge/README-%E4%B8%AD%E6%96%87-1a1a1a?style=flat-square&logo=github)](README_ZH.md)
 
-> 🐣 32 个组件 · 样式入口二选一 · 零运行时配置 · ESM / CJS / 类型声明齐全
+> 🐣 40 个组件 · 样式入口二选一 · 零运行时配置 · ESM / CJS / 类型声明齐全
 
 一个 **星露谷风格、像素化的 React 组件库**，基于 React、TypeScript 与 Vite 构建。
 它既包含可组合的 UI 组件，也提供日期、画布九宫格和像素形状等工具函数。
@@ -49,7 +49,7 @@ function App() {
 
 | | |
 | --- | --- |
-| 🧩 **32 个组件** | 表单、浮层、日期、导航、反馈全覆盖，全部支持受控与非受控 |
+| 🧩 **40 个组件** | 表单、浮层、日期、导航、反馈全覆盖，全部支持受控与非受控 |
 | 🎨 **Canvas 像素渲染** | 标题、像素文本、九宫格按钮由 Canvas 逐像素绘制，不是模糊滤镜 |
 | ♿ **无障碍内建** | 焦点陷阱、Esc 关闭、`aria-modal`、键盘可达不是可选项 |
 | 🏗️ **零配置** | 像素素材随包发布，不需要往 `public/` 拷任何文件 |
@@ -353,7 +353,7 @@ import { StarDialog } from 'stardew-valley-ui'
 
 ## 说点什么吧——真的什么都行
 
-这个库最有价值的不是那 32 个组件，而是你们踩过的坑。**任何一条反馈我都会读**，
+这个库最有价值的不是那 40 个组件，而是你们踩过的坑。**任何一条反馈我都会读**，
 包括"这个设计我不太喜欢"。
 
 👉 **[点这里新建 Issue](https://github.com/a985987819/stardewUi/issues/new/choose)**

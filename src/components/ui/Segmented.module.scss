@@ -1,0 +1,178 @@
+/**
+ * Pixel segmented control — a wooden rail with a sliding parchment block.
+ *
+ * Layer stack inside the root: the root itself paints the dark wood ring the
+ * rail is carved from, `::before` is the recessed groove inset by one rail
+ * step, `__indicator` is the lit parchment block that slides under the labels,
+ * and `__option` is each transparent label button pressed on top.
+ *
+ * `$segmented-groove-inset` must equal `RAIL_CORNER_STEP` in `Segmented.tsx`
+ * (3px), mirroring the coupling Slider relies on: the groove is clipped with
+ * the *un-inset* staircase inside a box already inset by exactly one step, so
+ * its stepped corners stay parallel to the rail's.
+ *
+ * The indicator's width is derived, not animated: `--star-segmented-count`
+ * divides the groove into equal slices and `--star-segmented-index` moves the
+ * block with `translateX(i * 100%)` — 100% of the block's own width, which is
+ * exactly one slice. Only `transform` (and `opacity` for the empty state)
+ * transition, so a tool switch is a compositor-only ride at 60fps; animating
+ * `width`/`left` here would relayout on every frame.
+ *
+ * Colour policy: the rail and the groove are semantic tokens
+ * (`--color-border-*`), so night mode re-woods them for free. The indicator is
+ * the same self-lit parchment family as the Slider thumb and the Input field
+ * (`f7efc5` / `f4ead6` / `ddc79b`); its labels are the Tab strip's baked inks
+ * (`4d2608` unselected, `9d4100` selected), which stay readable as lit print
+ * on both the night wood and the day wood.
+ */
+$segmented-groove-inset: 3px;
+$segmented-text: var(--star-raw-hex-4d2608);
+$segmented-text-active: var(--star-raw-hex-9d4100);
+$segmented-surface: var(--star-raw-hex-f7efc5);
+$segmented-bevel-dark: var(--star-raw-hex-ddc79b);
+$segmented-bevel-light: var(--star-raw-hex-f4ead6);
+$segmented-focus: var(--star-raw-hex-308be2);
+$segmented-shadow: var(--star-raw-rgba-0-0-0-0-28);
+
+.star-segmented {
+  --segmented-option-padding: 0 18px;
+  --segmented-option-font: 14px;
+
+  position: relative;
+  display: inline-flex;
+  align-items: stretch;
+  height: 36px;
+  padding: $segmented-groove-inset;
+
+  // The wooden body of the rail. The clip takes box-shadow with it, so the
+  // hard offset shadow rides on a `filter`, which applies after the clip —
+  // the same trick the Slider rail uses.
+  background: var(--color-border-dark);
+  clip-path: var(--star-segmented-rail-clip);
+  filter: drop-shadow(1px 2px 0 $segmented-shadow);
+
+  color: $segmented-text;
+  font-family: var(--font-pixel);
+  outline: none;
+}
+
+.star-segmented--small {
+  --segmented-option-padding: 0 12px;
+  --segmented-option-font: 12px;
+
+  height: 30px;
+}
+
+// Recessed inner channel the block travels in: a dark band under the top
+// edge, a light band above the bottom — the same bevel read as the Slider's
+// groove. Painted before the children, so the block and the labels sit on it.
+.star-segmented::before {
+  position: absolute;
+  inset: $segmented-groove-inset;
+
+  background: var(--color-border);
+  clip-path: var(--star-segmented-rail-clip);
+  box-shadow:
+    inset 0 2px 0 var(--star-raw-rgba-0-0-0-0-12),
+    inset 0 -2px 0 var(--star-raw-rgba-255-255-255-0-18);
+
+  content: '';
+  pointer-events: none;
+}
+
+.star-segmented__indicator {
+  position: absolute;
+  top: $segmented-groove-inset;
+  bottom: $segmented-groove-inset;
+  left: $segmented-groove-inset;
+
+  // One equal slice wide: the groove minus both insets, divided by the count.
+  width: calc((100% - $segmented-groove-inset * 2) / var(--star-segmented-count));
+
+  background: $segmented-surface;
+  clip-path: var(--star-segmented-indicator-clip);
+  box-shadow:
+    inset 0 2px 0 $segmented-bevel-light,
+    inset 0 -2px 0 $segmented-bevel-dark;
+
+  // `--star-segmented-index` is a plain number injected by Segmented.tsx.
+  // translateX percentages resolve against the block's own width — which is
+  // exactly one slice — so index × 100% parks the block on slice index.
+  transform: translateX(calc(var(--star-segmented-index) * 100%));
+  transition:
+    transform var(--star-motion-duration-base) var(--star-motion-ease-standard),
+    opacity var(--star-motion-duration-fast) var(--star-motion-ease-standard);
+
+  pointer-events: none;
+}
+
+// No selection (an unmatched value): the block waits off-stage.
+.star-segmented.is-empty .star-segmented__indicator {
+  opacity: 0;
+}
+
+.star-segmented__option {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  flex: 1 1 0;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  padding: var(--segmented-option-padding);
+  border: none;
+
+  background: transparent;
+  color: $segmented-text;
+  font-family: var(--font-pixel);
+  font-size: var(--segmented-option-font);
+  white-space: nowrap;
+  cursor: pointer;
+
+  transition:
+    background var(--star-motion-tint-duration) var(--star-motion-tint-ease),
+    color var(--star-motion-tint-duration) var(--star-motion-tint-ease);
+
+  &:hover:not(.is-selected):not(:disabled) {
+    // A light sheen on the wood, not a repaint: the block stays where it is.
+    background: var(--star-raw-rgba-255-255-255-0-14);
+  }
+
+  // The selected label prints in ink on the lit parchment block, the way the
+  // active tab's label does on the Tab strip.
+  &.is-selected {
+    color: $segmented-text-active;
+    font-weight: 700;
+    text-shadow: 0 1px 0 var(--star-raw-rgba-255-255-255-0-4);
+    cursor: default;
+  }
+
+  &:focus-visible {
+    // Offset inward: an outward ring would be cut off by the rail's clip.
+    outline: 1px solid $segmented-focus;
+    outline-offset: -2px;
+  }
+
+  &:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+}
+
+// Winter shut the tool belt: same shape, drained colours, no response.
+.star-segmented.is-disabled {
+  filter: saturate(0.35) drop-shadow(1px 2px 0 $segmented-shadow);
+  opacity: 0.62;
+  cursor: not-allowed;
+
+  .star-segmented__option {
+    cursor: not-allowed;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .star-segmented__indicator,
+  .star-segmented__option {
+    transition: none !important;
+  }
+}

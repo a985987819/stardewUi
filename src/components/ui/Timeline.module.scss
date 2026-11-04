@@ -1,0 +1,220 @@
+/**
+ * Pixel timeline — a fence of wooden posts with one event pinned per post.
+ *
+ * Layer stack per item: `__node` paints the stepped post as a ring, `__node-face`
+ * is the inset face sharing the same staircase polygon, and `__node-glyph`
+ * holds a carved mark when `icon` passes one; `__label` carries the title,
+ * meta, and content copy; `__tail` is the stretch of rail the post owns,
+ * running to its neighbour — solid wood between two real events, pixel dashes
+ * into the dashed pending post.
+ *
+ * One DOM serves both modes. `left` runs each item as a flex row with the
+ * copy in a single column; `alternate` re-frames the same item as a
+ * `[1fr node 1fr]` grid so entries stagger either side of the rail — the two
+ * side columns are always equal, so the rail stays at the exact horizontal
+ * centre and the same absolutely-positioned tail keeps landing on it.
+ *
+ * Colour policy: the rings that land on the page surface are semantic
+ * (`--color-*`, so night mode re-inks them for free). The node face is the
+ * Steps' self-lit parchment (`fff3dc`) with a baked dark ink — the lit-object
+ * read that needs no night override. `muted` repaints its face to bare wood,
+ * the one unpainted post of the fence.
+ */
+$timeline-node-size: 22px;
+$timeline-node-ring: 3px;
+@use 'sass:math';
+
+$timeline-row-gap: 18px;
+$timeline-label-gap: 14px;
+$timeline-line-width: 3px;
+$timeline-shadow: var(--star-raw-rgba-0-0-0-0-28);
+$timeline-rail: var(--color-border);
+
+.star-timeline {
+  display: flex;
+  flex-direction: column;
+  gap: $timeline-row-gap;
+  margin: 0;
+  padding: 0;
+
+  list-style: none;
+
+  color: var(--color-text);
+  font-family: var(--font-pixel);
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+// ----------------------------------------------------------------- tone paint
+
+.star-timeline__item {
+  // The default post: farm green, lit parchment face, dark green ink.
+  --star-timeline-node-ring: var(--color-primary);
+  --star-timeline-node-face: var(--star-raw-hex-fff3dc);
+  --star-timeline-node-ink: var(--color-primary-dark);
+
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: $timeline-label-gap;
+  min-width: 0;
+}
+
+// Harvest gold: the crop came in.
+.star-timeline__item--success {
+  --star-timeline-node-ring: var(--color-secondary);
+  --star-timeline-node-ink: var(--color-secondary-dark);
+}
+
+// Honey: caution, sweet but sticky.
+.star-timeline__item--warning {
+  --star-timeline-node-ring: var(--color-warning);
+  --star-timeline-node-ink: var(--star-raw-hex-8a5a16);
+}
+
+// Terracotta: something went wrong here.
+.star-timeline__item--danger {
+  --star-timeline-node-ring: var(--color-danger);
+  --star-timeline-node-ink: var(--star-raw-hex-562c2b);
+}
+
+// Bare wood: nothing painted, nothing happened yet.
+.star-timeline__item--muted {
+  --star-timeline-node-ring: var(--color-border-dark);
+  --star-timeline-node-face: var(--color-border);
+  --star-timeline-node-ink: var(--star-raw-hex-4d2608);
+}
+
+// ----------------------------------------------------------------------- node
+
+.star-timeline__node {
+  position: relative;
+  flex: 0 0 auto;
+
+  width: $timeline-node-size;
+  height: $timeline-node-size;
+
+  background: var(--star-timeline-node-ring);
+  clip-path: var(--star-timeline-node-clip);
+  filter: drop-shadow(1px 1px 0 $timeline-shadow);
+}
+
+.star-timeline__node-face {
+  position: absolute;
+  inset: $timeline-node-ring;
+
+  background: var(--star-timeline-node-face);
+  clip-path: var(--star-timeline-node-clip);
+}
+
+.star-timeline__node-glyph {
+  position: absolute;
+  inset: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+
+  color: var(--star-timeline-node-ink);
+  font-size: 11px;
+  line-height: 1;
+}
+
+// The undated post at the end: a hollow dashed face, no paint to carry.
+.star-timeline__item--pending .star-timeline__node {
+  background: repeating-linear-gradient(
+    45deg,
+    var(--color-border-dark) 0 3px,
+    transparent 3px 7px
+  );
+}
+
+.star-timeline__item--pending .star-timeline__node-face {
+  background: transparent;
+}
+
+// ---------------------------------------------------------------------- label
+
+.star-timeline__label {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+  padding-top: 1px;
+}
+
+.star-timeline__title {
+  color: var(--color-text);
+  font-size: 14px;
+  line-height: 1.4;
+}
+
+.star-timeline__meta {
+  color: var(--color-text-tertiary);
+  font-size: 11px;
+  line-height: 1.4;
+}
+
+.star-timeline__content {
+  color: var(--color-text-secondary);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.star-timeline__label--pending {
+  padding-top: 3px;
+
+  color: var(--color-text-tertiary);
+  font-size: 12px;
+}
+
+// ----------------------------------------------------------------------- rail
+
+.star-timeline__tail {
+  position: absolute;
+  top: $timeline-node-size + 4px;
+  bottom: calc(-1 * #{$timeline-row-gap});
+  left: calc((#{$timeline-node-size} - #{$timeline-line-width}) / 2);
+
+  width: $timeline-line-width;
+
+  background-color: $timeline-rail;
+}
+
+.star-timeline__tail--dashed {
+  background-color: transparent;
+  background-image: repeating-linear-gradient(
+    180deg,
+    $timeline-rail 0 6px,
+    transparent 6px 10px
+  );
+}
+
+// ------------------------------------------------------------------ alternate
+
+.star-timeline--alternate .star-timeline__item {
+  display: grid;
+  grid-template-columns: 1fr $timeline-node-size 1fr;
+  column-gap: $timeline-label-gap;
+  align-items: start;
+}
+
+.star-timeline--alternate .star-timeline__node {
+  grid-column: 2;
+  grid-row: 1;
+}
+
+.star-timeline--alternate .star-timeline__label {
+  grid-column: 3;
+  grid-row: 1;
+}
+
+.star-timeline--alternate .star-timeline__item:nth-child(even) .star-timeline__label {
+  grid-column: 1;
+  text-align: right;
+}
+
+// The two 1fr side columns are always equal, so the rail keeps hanging at the
+// exact horizontal centre of the row.
+.star-timeline--alternate .star-timeline__tail {
+  left: calc(50% - math.div($timeline-line-width, 2));
+}
