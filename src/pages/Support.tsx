@@ -2,6 +2,7 @@ import { Coffee, Heart, ShieldCheck, Wrench } from 'lucide-react'
 import { StarAlert, StarTitle, StarTypewriter } from '../components/ui'
 import { resolveAssetPath } from '../utils/githubPages'
 import { useI18n, type Lang } from '../i18n'
+import { usePageTitle } from '../hooks/usePageTitle'
 import styles from './Support.module.scss'
 
 /**
@@ -135,6 +136,7 @@ const ICONS = {
 function StarSupportPage() {
   const { lang } = useI18n()
   const t = copy[lang]
+  usePageTitle(t.title)
 
   return (
     <article className={styles['support-page']}>

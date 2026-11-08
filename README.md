@@ -55,6 +55,7 @@ Live demo (every component has an interactive example and a full API table):
 | 🧩 **40 components** | Forms, overlays, dates, navigation and feedback — all controlled or uncontrolled |
 | 🎨 **Canvas pixel rendering** | Titles, pixel text and nine-slice buttons are drawn per pixel, not blurred with a filter |
 | ♿ **Accessibility built in** | Focus traps, Esc to close, `aria-modal` and keyboard reachability are not optional |
+| 🌗 **Day & night themes** | `ThemeProvider` flips every token on `<html data-theme>` — system-synced, persisted, contrast-verified |
 | 🏗️ **Zero config** | Pixel assets ship inside the package; nothing to copy into your `public/` |
 | 📦 **Dual format** | ESM + CommonJS + complete type declarations |
 | 🪄 **Two style paths** | Explicit `style.css` (SSR-friendly) or `/auto` injection (client-only) |

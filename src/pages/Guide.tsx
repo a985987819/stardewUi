@@ -1,6 +1,7 @@
 import StarCodeBlock from '../components/layout/CodeBlock'
 import { StarTitle, StarTypewriter } from '../components/ui'
 import { useI18n } from '../i18n'
+import { usePageTitle } from '../hooks/usePageTitle'
 import styles from './Guide.module.scss'
 
 const installCode = `npm install stardew-valley-ui
@@ -27,6 +28,7 @@ export default defineConfig({
 
 function StarGuidePage() {
   const { t } = useI18n()
+  usePageTitle(t('guide.selfUse.title'))
 
   return (
     <div className={styles['guide-section']}>

@@ -5,6 +5,7 @@ import heroImage from '../assets/hero.png'
 import { COMPONENT_ROUTES } from '../router/componentRegistry'
 import { classNames } from '../utils/classNames'
 import { useI18n } from '../i18n'
+import { usePageTitle } from '../hooks/usePageTitle'
 import styles from './Home.module.scss'
 
 const copy = {
@@ -57,6 +58,11 @@ const guidePaths = ['/guide/self-use', '/guide/agent-use', '/guide/design-system
 function StarHomePage() {
   const { lang } = useI18n()
   const text = copy[lang]
+  usePageTitle(
+    lang === 'zh'
+      ? '像素风 React 组件库 · 给你的界面种下一座小镇'
+      : 'Pixel-Art React Component Library · Stardew Valley UI',
+  )
 
   const highlights = [
     { icon: <Blocks size={21} />, value: COMPONENT_ROUTES.length, label: text.componentCount },
