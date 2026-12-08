@@ -1,0 +1,264 @@
+/**
+ * Pixel steps — a row of wooden signposts nailed along the road.
+ *
+ * Layer stack per item: `__hit` is the post's clickable face (a real button
+ * when `onChange` is passed, a plain block otherwise) holding the node and the
+ * caption; `__node` paints the stepped head as a ring, `__node-face` is the
+ * inset face sharing the same staircase polygon, and `__node-glyph` holds the
+ * check, cross, or number; `__tail` is the stretch of path the post owns,
+ * running to its neighbour — solid green paving behind a finished post, pixel
+ * dashes ahead of it.
+ *
+ * One DOM serves both directions. Horizontal runs the tail inline as a flex
+ * sibling; vertical repositions the same span absolutely so it drops out of
+ * the node straight through the list's row gap and lands on the next post's
+ * head. The dashed texture is a `repeating-linear-gradient`, and its angle is
+ * the only thing the direction flips.
+ *
+ * Colour policy: everything landing on the page surface is semantic
+ * (`--color-*`, so night mode re-inks it for free). The lit current face and
+ * the error face are the Tab strip's self-lit parchment (`fff3dc`) — their
+ * dark ink is baked and stays readable on the night ground.
+ */
+$steps-node-size: 26px;
+$steps-node-ring: 3px;
+$steps-hit-pad: 6px;
+$steps-hit-pad-top: 4px;
+$steps-row-gap: 16px;
+$steps-shadow: var(--star-raw-rgba-0-0-0-0-28);
+$steps-focus: var(--star-raw-hex-308be2);
+
+.star-steps {
+  position: relative;
+  display: flex;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  color: var(--color-text);
+  font-family: var(--font-pixel);
+}
+
+// ------------------------------------------------------------------ direction
+
+.star-steps--horizontal {
+  flex-direction: row;
+  align-items: flex-start;
+}
+
+.star-steps--vertical {
+  flex-direction: column;
+  align-items: stretch;
+  gap: $steps-row-gap;
+}
+
+// ---------------------------------------------------------------------- items
+
+.star-steps__item {
+  --star-steps-node-ring: var(--color-border-dark);
+  --star-steps-node-face: var(--color-border);
+  --star-steps-node-ink: var(--star-raw-hex-4d2608);
+  --star-steps-title: var(--color-text-tertiary);
+
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+
+// Walked posts pave their stretch of path; the road ahead keeps its dashes.
+.star-steps__item--finish {
+  --star-steps-node-ring: var(--color-primary-dark);
+  --star-steps-node-face: var(--color-primary);
+  --star-steps-node-ink: var(--color-text-light);
+  --star-steps-title: var(--color-text);
+}
+
+// The lit post: green ring on the self-lit parchment, bold ink title.
+.star-steps__item--process {
+  --star-steps-node-ring: var(--color-primary);
+  --star-steps-node-face: var(--star-raw-hex-fff3dc);
+  --star-steps-node-ink: var(--color-primary-dark);
+  --star-steps-title: var(--color-text);
+}
+
+// A failed step: red ring on parchment, red ×, red title.
+.star-steps__item--error {
+  --star-steps-node-ring: var(--color-danger);
+  --star-steps-node-face: var(--star-raw-hex-fff3dc);
+  --star-steps-node-ink: var(--color-danger);
+  --star-steps-title: var(--color-danger);
+}
+
+.star-steps--horizontal .star-steps__item {
+  flex: 1 1 0;
+
+  &:last-child {
+    flex: 0 0 auto;
+  }
+}
+
+.star-steps--vertical .star-steps__item {
+  align-items: flex-start;
+  flex: 0 0 auto;
+  width: 100%;
+}
+
+.star-steps__hit {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  padding: $steps-hit-pad-top $steps-hit-pad;
+  border: none;
+
+  background: transparent;
+  color: inherit;
+  font-family: var(--font-pixel);
+  text-align: left;
+}
+
+// Only trails with an onChange are waypoints; display-only posts are inert.
+.star-steps__item.is-clickable .star-steps__hit {
+  cursor: pointer;
+
+  transition:
+    background var(--star-motion-tint-duration) var(--star-motion-tint-ease),
+    transform var(--star-motion-press-duration) var(--star-motion-press-ease);
+
+  &:hover {
+    background: var(--color-bg-hover);
+  }
+
+  &:active {
+    transform: translate(1px, 1px);
+  }
+
+  &:focus-visible {
+    outline: 2px solid $steps-focus;
+    outline-offset: 2px;
+  }
+}
+
+// ----------------------------------------------------------------------- node
+
+.star-steps__node {
+  position: relative;
+  flex: 0 0 auto;
+
+  width: $steps-node-size;
+  height: $steps-node-size;
+
+  // The ring colour; the face below insets it by one ring thickness.
+  background: var(--star-steps-node-ring);
+  clip-path: var(--star-steps-node-clip);
+  filter: drop-shadow(1px 2px 0 $steps-shadow);
+
+  transition: background var(--star-motion-tint-duration) var(--star-motion-tint-ease);
+}
+
+.star-steps__node-face {
+  position: absolute;
+  inset: $steps-node-ring;
+
+  background: var(--star-steps-node-face);
+  clip-path: var(--star-steps-node-clip);
+
+  transition: background var(--star-motion-tint-duration) var(--star-motion-tint-ease);
+}
+
+.star-steps__node-glyph {
+  position: absolute;
+  inset: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+
+  color: var(--star-steps-node-ink);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+// ----------------------------------------------------------------------- text
+
+.star-steps__text {
+  display: flex;
+  flex: 0 1 auto;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.star-steps__title {
+  color: var(--star-steps-title);
+  font-size: 14px;
+  line-height: 1.4;
+  white-space: nowrap;
+
+  transition: color var(--star-motion-tint-duration) var(--star-motion-tint-ease);
+
+  .star-steps__item--process & {
+    font-weight: 700;
+  }
+}
+
+.star-steps__desc {
+  color: var(--color-text-tertiary);
+  font-size: 12px;
+  line-height: 1.4;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+// ----------------------------------------------------------------------- tail
+
+.star-steps__tail {
+  flex: 1 1 auto;
+
+  height: 3px;
+  min-width: 12px;
+  margin: 0 $steps-hit-pad;
+
+  background-image: repeating-linear-gradient(
+    90deg,
+    var(--color-border) 0 6px,
+    transparent 6px 10px
+  );
+}
+
+.star-steps__item--finish .star-steps__tail {
+  background-image: none;
+  background-color: var(--color-primary);
+}
+
+// Vertical: the same span drops out of the node and tunnels through the list's
+// row gap, landing exactly on the next post's head ($steps-row-gap of travel
+// plus the next hit's top padding).
+.star-steps--vertical .star-steps__tail {
+  position: absolute;
+  top: calc(#{$steps-hit-pad-top + $steps-node-size + 4px});
+  bottom: calc(-1 * #{$steps-row-gap + $steps-hit-pad-top});
+  left: calc(#{$steps-hit-pad} + (#{$steps-node-size} - 3px) / 2);
+
+  width: 3px;
+  height: auto;
+  min-width: 0;
+  margin: 0;
+
+  background-image: repeating-linear-gradient(
+    180deg,
+    var(--color-border) 0 6px,
+    transparent 6px 10px
+  );
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .star-steps__node,
+  .star-steps__node-face,
+  .star-steps__title,
+  .star-steps__item.is-clickable .star-steps__hit {
+    transition: none !important;
+  }
+}

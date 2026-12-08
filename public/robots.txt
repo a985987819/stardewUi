@@ -1,0 +1,5 @@
+# Stardew Valley UI — the doc site is a SPA under /stardewUi/.
+User-agent: *
+Allow: /
+
+Sitemap: https://a985987819.github.io/stardewUi/sitemap.xml

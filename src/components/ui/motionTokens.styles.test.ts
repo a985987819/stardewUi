@@ -125,6 +125,7 @@ styles/motion.scss, or add an entry to ALLOWED_LITERALS with a reason.`,
       'Pagination.module.scss',
       'Radio.module.scss',
       'Rating.module.scss',
+      'Steps.module.scss',
       'Tab.module.scss',
       'Tag.module.scss',
     ])

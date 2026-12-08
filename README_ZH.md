@@ -7,7 +7,7 @@
 [![English](https://img.shields.io/badge/README-English-1a1a1a?style=flat-square&logo=github)](README.md)
 [![中文](https://img.shields.io/badge/README-%E4%B8%AD%E6%96%87-1a1a1a?style=flat-square&logo=github)](README_ZH.md)
 
-> 🐣 32 个组件 · 样式入口二选一 · 零运行时配置 · ESM / CJS / 类型声明齐全
+> 🐣 40 个组件 · 样式入口二选一 · 零运行时配置 · ESM / CJS / 类型声明齐全
 
 一个 **星露谷风格、像素化的 React 组件库**，基于 React、TypeScript 与 Vite 构建。
 它既包含可组合的 UI 组件，也提供日期、画布九宫格和像素形状等工具函数。
@@ -49,9 +49,10 @@ function App() {
 
 | | |
 | --- | --- |
-| 🧩 **32 个组件** | 表单、浮层、日期、导航、反馈全覆盖，全部支持受控与非受控 |
+| 🧩 **40 个组件** | 表单、浮层、日期、导航、反馈全覆盖，全部支持受控与非受控 |
 | 🎨 **Canvas 像素渲染** | 标题、像素文本、九宫格按钮由 Canvas 逐像素绘制，不是模糊滤镜 |
 | ♿ **无障碍内建** | 焦点陷阱、Esc 关闭、`aria-modal`、键盘可达不是可选项 |
+| 🌗 **日/夜双主题** | `ThemeProvider` 在 `<html data-theme>` 上整体翻转配色——跟随系统、本地持久化、对比度逐对验证 |
 | 🏗️ **零配置** | 像素素材随包发布，不需要往 `public/` 拷任何文件 |
 | 📦 **双格式** | ESM + CommonJS + 完整类型声明 |
 | 🪄 **样式两选一** | 显式 `style.css`（适合 SSR）或 `/auto` 自动注入（适合纯客户端） |
@@ -125,6 +126,38 @@ function App() {
 ```
 
 `message` 是命令式 API，可在任意位置调用，包括 React 渲染阶段之外。
+
+---
+
+## 日/夜模式
+
+组件库的全部颜色走 `:root` 上的语义令牌，夜间配色由 `<html data-theme="dark">` 驱动整体翻转。
+
+- **默认跟随系统**：不包裹 Provider 时，样式表里的 `prefers-color-scheme` 回退会让页面自动跟随操作系统的深浅色。
+- **手动控制**：用 `ThemeProvider` 包裹应用即可获得可切换、可持久化的日夜模式（档位存 localStorage，`system` 档实时跟随系统切换）：
+
+```tsx
+import { ThemeProvider, useTheme } from 'stardew-valley-ui'
+
+function App() {
+  return (
+    <ThemeProvider>
+      <ThemeToggleButton />
+    </ThemeProvider>
+  )
+}
+
+function ThemeToggleButton() {
+  const { resolvedTheme, setTheme } = useTheme()
+  return (
+    <button onClick={() => setTheme(resolvedTheme === 'dark' ? 'light' : 'dark')}>
+      {resolvedTheme === 'dark' ? '切换到白天' : '切换到夜晚'}
+    </button>
+  )
+}
+```
+
+`setTheme` 接受 `'light' | 'dark' | 'system'`；`resolvedTheme` 是解析后的实际主题。夜间模式下 `StarCard` 会把表面色沉到同色相的深色胡桃再推导光照，保证奶油文字可读；羊皮纸按钮、金色展示框等「自发光」材质保持日间外观，像夜幕上的一盏盏灯。文档站顶栏的太阳/月亮按钮就是这套机制的现场演示。
 
 ---
 
@@ -331,7 +364,7 @@ import { StarDialog } from 'stardew-valley-ui'
 
 ## 说点什么吧——真的什么都行
 
-这个库最有价值的不是那 32 个组件，而是你们踩过的坑。**任何一条反馈我都会读**，
+这个库最有价值的不是那 40 个组件，而是你们踩过的坑。**任何一条反馈我都会读**，
 包括"这个设计我不太喜欢"。
 
 👉 **[点这里新建 Issue](https://github.com/a985987819/stardewUi/issues/new/choose)**

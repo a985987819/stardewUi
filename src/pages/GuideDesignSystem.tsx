@@ -1,5 +1,6 @@
 import { StarTitle, StarTypewriter } from '../components/ui'
 import { useI18n, type Lang } from '../i18n'
+import { usePageTitle } from '../hooks/usePageTitle'
 import styles from './Guide.module.scss'
 
 /**
@@ -68,6 +69,7 @@ const copy = {
 function StarGuideDesignSystemPage() {
   const { lang } = useI18n()
   const t = copy[lang]
+  usePageTitle(t.title)
 
   return (
     <article className={styles['guide-section']}>

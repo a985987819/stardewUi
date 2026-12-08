@@ -1,0 +1,160 @@
+/**
+ * Pixel breadcrumb — a small parchment signpost nailed at the top of a page.
+ *
+ * Two layers share one `clip-path` value (injected as `--star-breadcrumb-clip`
+ * by `Breadcrumb.tsx`): `__plate` paints the wooden ring across the whole box,
+ * `__trail` is inset by `$breadcrumb-frame-width` and paints the self-lit
+ * parchment fill — the Input family material (`f7efc5` surface, baked-dark
+ * `4a2c1a` ink), so night mode reads the signpost as a lit object on the dark
+ * ground and no night override is needed.
+ *
+ * `__separator` holds the wooden knot between crumbs; `__crumb` styles the
+ * three crumb forms (anchor, button, plain span) with one face so the hover
+ * tint lands identically on all of them — anchors and buttons tint toward the
+ * primary green, bare spans keep their ink; `__page` is the bold current page.
+ * `.is-expanded` runs the light fade-in on the trail a fold revealed.
+ */
+$breadcrumb-frame-width: 3px;
+$breadcrumb-surface: var(--star-raw-hex-f7efc5);
+$breadcrumb-ring: var(--star-raw-hex-a8895f);
+$breadcrumb-ink: var(--star-raw-hex-4a2c1a);
+$breadcrumb-wood: var(--star-raw-hex-7a4c24);
+$breadcrumb-muted: var(--star-raw-hex-9c8660);
+$breadcrumb-focus: var(--star-raw-hex-308be2);
+
+.star-breadcrumb {
+  position: relative;
+  display: inline-flex;
+  max-width: 100%;
+
+  color: $breadcrumb-ink;
+  font-family: var(--font-pixel);
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+// The wooden ring, painted across the whole plate.
+.star-breadcrumb__plate {
+  position: absolute;
+  inset: 0;
+
+  background: $breadcrumb-ring;
+  clip-path: var(--star-breadcrumb-clip);
+
+  pointer-events: none;
+}
+
+.star-breadcrumb__trail {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px;
+
+  margin: $breadcrumb-frame-width;
+  padding: 6px 10px;
+
+  background: $breadcrumb-surface;
+  clip-path: var(--star-breadcrumb-clip);
+  box-shadow:
+    inset 0 2px 0 var(--star-raw-rgba-255-255-255-0-38),
+    inset 0 -2px 0 var(--star-raw-rgba-0-0-0-0-08);
+
+  list-style: none;
+}
+
+.star-breadcrumb__item {
+  display: inline-flex;
+  align-items: center;
+  min-width: 0;
+}
+
+// One face for every crumb form, so the three render branches never drift.
+.star-breadcrumb__crumb {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 4px;
+  border: none;
+
+  background: transparent;
+  color: $breadcrumb-ink;
+  font: inherit;
+  text-decoration: none;
+  cursor: default;
+
+  transition: color var(--star-motion-duration-fast) var(--star-motion-ease-standard);
+}
+
+// Only walkable crumbs get the pointer and the primary hover tint.
+a.star-breadcrumb__crumb,
+button.star-breadcrumb__crumb {
+  cursor: pointer;
+
+  &:hover {
+    color: var(--color-primary);
+  }
+
+  &:focus-visible {
+    outline: 2px solid $breadcrumb-focus;
+    outline-offset: 1px;
+  }
+}
+
+.star-breadcrumb__ellipsis {
+  letter-spacing: 0.08em;
+}
+
+.star-breadcrumb__page {
+  padding: 2px 4px;
+
+  font-weight: 700;
+}
+
+.star-breadcrumb__separator {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+
+  color: $breadcrumb-wood;
+  opacity: 0.75;
+}
+
+// Parked crumbs: declared after the hover rules so the mute wins regardless
+// of which form the crumb took.
+.star-breadcrumb__crumb:disabled,
+.star-breadcrumb__crumb[aria-disabled='true'] {
+  color: $breadcrumb-muted;
+  cursor: default;
+
+  &:hover {
+    color: $breadcrumb-muted;
+  }
+
+  &:focus-visible {
+    outline: none;
+  }
+}
+
+// The light fade for the crumbs a fold was hiding.
+@keyframes star-breadcrumb-reveal {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+.star-breadcrumb__trail.is-expanded .star-breadcrumb__item {
+  animation: star-breadcrumb-reveal var(--star-motion-duration-base)
+    var(--star-motion-ease-standard) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .star-breadcrumb__trail.is-expanded .star-breadcrumb__item {
+    animation: none !important;
+  }
+}

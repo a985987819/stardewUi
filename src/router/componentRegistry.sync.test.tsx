@@ -82,7 +82,7 @@ describe('component catalogue sync', () => {
     expect(categoryIndexes).toEqual(categoryIndexes.toSorted((left, right) => left - right))
     for (const category of COMPONENT_CATALOGUE_CATEGORIES) {
       const entries = COMPONENT_ROUTES.filter((entry) => entry.category === category)
-      expect(entries.map(({ usageRank }) => usageRank)).toEqual(entries.map(({ usageRank }) => usageRank).toSorted())
+      expect(entries.map(({ usageRank }) => usageRank)).toEqual(entries.map(({ usageRank }) => usageRank).toSorted((left, right) => left - right))
       expect(COMPONENT_CATALOGUE_CATEGORY_META[category].zh).toBeTruthy()
       expect(COMPONENT_CATALOGUE_CATEGORY_META[category].en).toBeTruthy()
       expect(COMPONENT_CATALOGUE_CATEGORY_META[category].color).toMatch(/^#[\da-f]{6}$/i)

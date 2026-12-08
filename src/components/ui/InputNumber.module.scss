@@ -1,0 +1,192 @@
+/**
+ * Pixel number field with flanking steppers — the text Input's material.
+ *
+ * Layer stack: `__plate` paints the ring across the whole box, `__field` is
+ * inset by `$input-number-frame-width` and paints the parchment fill with its
+ * bevel bands, and `__glow` is the focus halo grown 3px past the frame. The
+ * plate, field, and glow share one staircase polygon (injected as
+ * `--star-input-number-clip` by `InputNumber.tsx`), which keeps the border an
+ * even 4px around the stepped corners — the exact trick `Input.module.scss`
+ * uses, so the two controls sit in one form without a seam.
+ *
+ * Colour tokens live on `.star-input-number` so `is-disabled` / `is-readonly`
+ * can override them; everything below only consumes them. The palette is the
+ * Input's own (self-lit parchment `f7efc5` with baked-dark `4a2c1a` ink), so
+ * night mode keeps treating the field as a lit object on the dark ground.
+ */
+$input-number-frame-width: 4px;
+$input-number-ring: var(--star-raw-hex-a8895f);
+$input-number-text: var(--star-raw-hex-4a2c1a);
+$input-number-placeholder: var(--star-raw-hex-9c8660);
+$input-number-surface: var(--star-raw-hex-f7efc5);
+$input-number-bevel-dark: var(--star-raw-hex-ddc79b);
+$input-number-bevel-light: var(--star-raw-hex-f4ead6);
+$input-number-accent: var(--star-raw-hex-71964a);
+
+.star-input-number {
+  --star-input-number-surface: #{$input-number-surface};
+  --star-input-number-ring: #{$input-number-ring};
+  --star-input-number-text: #{$input-number-text};
+  --star-input-number-accent: #{$input-number-accent};
+  --star-input-number-bevel-dark: #{$input-number-bevel-dark};
+  --star-input-number-bevel-light: #{$input-number-bevel-light};
+
+  position: relative;
+  display: inline-flex;
+  width: 200px;
+  font-family: inherit;
+}
+
+// Declared like Input's so a muted field reads as broken, not as a second theme.
+.star-input-number.is-disabled {
+  --star-input-number-surface: var(--star-raw-hex-ece3cf);
+  --star-input-number-ring: var(--star-raw-hex-bfae90);
+  --star-input-number-text: var(--star-raw-hex-9b8b70);
+  --star-input-number-accent: var(--star-raw-hex-b8a890);
+
+  cursor: not-allowed;
+}
+
+// Read-only keeps the normal weight — the number is still selectable content —
+// but flattens the surface a touch to read as "view only".
+.star-input-number.is-readonly {
+  --star-input-number-surface: var(--star-raw-hex-f3ecd7);
+  --star-input-number-bevel-light: var(--star-raw-hex-f3ecd7);
+
+  cursor: default;
+}
+
+/** Focus halo: the same staircase on a box grown 3px per side. */
+.star-input-number__glow {
+  position: absolute;
+  inset: -3px;
+  background: var(--star-input-number-accent);
+  clip-path: var(--star-input-number-clip);
+
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity var(--star-motion-duration-fast) var(--star-motion-ease-standard);
+}
+
+.star-input-number__plate {
+  position: absolute;
+  inset: 0;
+  background: var(--star-input-number-ring);
+  clip-path: var(--star-input-number-clip);
+
+  pointer-events: none;
+}
+
+.star-input-number__field {
+  position: relative;
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  gap: 6px;
+
+  height: 40px;
+  margin: $input-number-frame-width;
+  padding: 0 6px;
+
+  background: var(--star-input-number-surface);
+  clip-path: var(--star-input-number-clip);
+
+  // Recessed read: a dark band under the top edge, a light band above the bottom.
+  box-shadow:
+    inset 0 4px 0 0 var(--star-input-number-bevel-dark),
+    inset 0 -4px 0 0 var(--star-input-number-bevel-light);
+
+  color: var(--star-input-number-text);
+  font-size: 14px;
+}
+
+.star-input-number:focus-within {
+  // Focus reads as one cue: the ring picks up the accent, and the halo behind
+  // it repeats the same staircase 3px further out.
+  --star-input-number-ring: var(--star-input-number-accent);
+
+  .star-input-number__glow {
+    opacity: 1;
+  }
+}
+
+.star-input-number__control {
+  flex: 1 1 auto;
+  min-width: 0;
+
+  padding: 0;
+  border: 0;
+  outline: 0;
+
+  background: transparent;
+  color: inherit;
+  caret-color: var(--star-input-number-accent);
+  font: inherit;
+  font-size: inherit;
+  line-height: 1;
+  text-align: center;
+
+  &::placeholder {
+    color: $input-number-placeholder;
+  }
+
+  &:disabled {
+    cursor: not-allowed;
+  }
+
+  &:read-only {
+    cursor: default;
+  }
+}
+
+// Pixel − / + steppers. A clip cuts the focus outline away, so focus lands as
+// an accent fill plus an inset light ring inside the same staircase. Their
+// feedback is colour only (the Input family's clear button reads the same way):
+// the 1px press hop lands instantly rather than on the shared press token,
+// which the motion audit reserves for the controls in its own list.
+.star-input-number__step {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+
+  background: var(--star-input-number-bevel-dark);
+  clip-path: var(--star-input-number-button-clip);
+  color: var(--star-input-number-text);
+  cursor: pointer;
+
+  transition:
+    background var(--star-motion-tint-duration) var(--star-motion-tint-ease),
+    color var(--star-motion-tint-duration) var(--star-motion-tint-ease);
+
+  &:hover:not(:disabled) {
+    background: var(--star-input-number-accent);
+    color: var(--star-input-number-bevel-light);
+  }
+
+  &:active:not(:disabled) {
+    transform: translate(1px, 1px);
+  }
+
+  &:focus-visible {
+    background: var(--star-input-number-accent);
+    color: var(--star-input-number-bevel-light);
+    box-shadow: inset 0 0 0 2px var(--star-input-number-bevel-light);
+  }
+
+  &:disabled {
+    cursor: not-allowed;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .star-input-number__glow,
+  .star-input-number__step {
+    transition: none !important;
+  }
+}

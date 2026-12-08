@@ -7,7 +7,7 @@
 [![English](https://img.shields.io/badge/README-English-1a1a1a?style=flat-square&logo=github)](README.md)
 [![中文](https://img.shields.io/badge/README-%E4%B8%AD%E6%96%87-1a1a1a?style=flat-square&logo=github)](README_ZH.md)
 
-> 🐣 32 components · two style entry paths, pick one · zero runtime config · ESM / CJS / full types
+> 🐣 40 components · two style entry paths, pick one · zero runtime config · ESM / CJS / full types
 
 A **Stardew Valley-inspired, pixel-art React component library**, built with React,
 TypeScript and Vite. It ships composable UI components plus utilities for dates,
@@ -52,9 +52,10 @@ Live demo (every component has an interactive example and a full API table):
 
 | | |
 | --- | --- |
-| 🧩 **32 components** | Forms, overlays, dates, navigation and feedback — all controlled or uncontrolled |
+| 🧩 **40 components** | Forms, overlays, dates, navigation and feedback — all controlled or uncontrolled |
 | 🎨 **Canvas pixel rendering** | Titles, pixel text and nine-slice buttons are drawn per pixel, not blurred with a filter |
 | ♿ **Accessibility built in** | Focus traps, Esc to close, `aria-modal` and keyboard reachability are not optional |
+| 🌗 **Day & night themes** | `ThemeProvider` flips every token on `<html data-theme>` — system-synced, persisted, contrast-verified |
 | 🏗️ **Zero config** | Pixel assets ship inside the package; nothing to copy into your `public/` |
 | 📦 **Dual format** | ESM + CommonJS + complete type declarations |
 | 🪄 **Two style paths** | Explicit `style.css` (SSR-friendly) or `/auto` injection (client-only) |
@@ -346,9 +347,50 @@ support the project or not.
 
 ---
 
+## Day & night theme
+
+Every color in the library is a semantic token on `:root`; the night palette
+flips wholesale via `<html data-theme="dark">`.
+
+- **System by default**: without a provider, the stylesheet's
+  `prefers-color-scheme` fallback follows the OS setting automatically.
+- **Manual control**: wrap your app in `ThemeProvider` for a switchable,
+  persisted day/night mode (stored in localStorage; the `system` mode tracks
+  OS changes live):
+
+```tsx
+import { ThemeProvider, useTheme } from 'stardew-valley-ui'
+
+function App() {
+  return (
+    <ThemeProvider>
+      <ThemeToggleButton />
+    </ThemeProvider>
+  )
+}
+
+function ThemeToggleButton() {
+  const { resolvedTheme, setTheme } = useTheme()
+  return (
+    <button onClick={() => setTheme(resolvedTheme === 'dark' ? 'light' : 'dark')}>
+      {resolvedTheme === 'dark' ? 'Switch to day' : 'Switch to night'}
+    </button>
+  )
+}
+```
+
+`setTheme` accepts `'light' | 'dark' | 'system'`; `resolvedTheme` is the
+effective theme. In night mode `StarCard` sinks its surface to a same-hue dark
+walnut before deriving lighting, so cream text stays readable; self-lit
+materials (parchment buttons, the golden DisplayFrame bands) keep their day
+look and read as lanterns on the night ground. The sun/moon button in the
+doc-site header is a live demo.
+
+---
+
 ## Say something — honestly, anything
 
-What this library has gained since day one is not the 32 components. It's the
+What this library has gained since day one is not the 40 components. It's the
 bugs **you** ran into. **Every piece of feedback gets read**, including
 "I don't really like this design."
 

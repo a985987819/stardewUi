@@ -1,0 +1,135 @@
+/**
+ * Pixel popconfirm — Popup's parchment bubble carrying a question.
+ *
+ * The frame is Popup's own layer stack, reused verbatim: `__panel` paints the
+ * dark border ring across the whole box, `__bevel` is the lit ring inset 4px,
+ * and `__surface` is the in-flow parchment holding title, description and the
+ * cancel / confirm pair. All three share one staircase-corner polygon
+ * (2 steps × 4px, injected as an inline `clip-path` by `Popconfirm.tsx`), so
+ * the corners step together and content can never poke out. The panel colours
+ * ride the same `--wood-panel-*` custom properties Popup spreads, with the
+ * identical raw-alias fallbacks — the two bubbles are one material.
+ *
+ * `--danger` (set from the `danger` prop) repaints the question's ink in the
+ * danger terracotta; the ring and bevel recolour through the inline
+ * `--wood-panel-border` / `--wood-panel-frame` overrides, and the confirm key
+ * is the NineSliceButton danger variant of the same colour family.
+ */
+
+.star-popconfirm {
+  position: relative;
+  display: inline-flex;
+  max-width: 100%;
+}
+
+// A bare-string trigger still needs a decent affordance; element triggers keep
+// all of their own chrome.
+.star-popconfirm__trigger-fallback {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 6px;
+  border: none;
+
+  background: transparent;
+  color: inherit;
+  font-family: var(--font-pixel);
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.star-popconfirm__bubble-wrap {
+  position: absolute;
+  z-index: 60;
+  color: var(--wood-panel-text, var(--star-raw-hex-3f2510));
+  filter: drop-shadow(4px 4px 0 var(--star-raw-rgba-63-37-16-0-24));
+
+  // No entrance animation, matching Popup's bubble: the wrap's inline
+  // `transform` does the centering for the middle placements, and an
+  // animation here would own that property for good (`fill-mode: both`),
+  // dropping the translate and stranding the bubble off-centre.
+}
+
+/**
+ * The panel: dark border ring painted by the panel background, lit bevel ring
+ * one step inside, then the surface — Popup's exact arithmetic.
+ */
+.star-popconfirm__panel {
+  position: relative;
+  z-index: 1;
+  min-width: 224px;
+  max-width: 324px;
+  padding: 8px; /* 4px ring + 4px bevel */
+  background: var(--wood-panel-border, var(--star-raw-hex-6a350b));
+}
+
+.star-popconfirm__bevel {
+  position: absolute;
+  z-index: 0;
+  inset: 4px;
+  display: block;
+  background: var(--wood-panel-frame, var(--star-raw-hex-ca6f1c));
+}
+
+.star-popconfirm__surface {
+  position: relative;
+  z-index: 1;
+  min-width: 208px;
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  background: var(--wood-panel-surface, var(--star-raw-hex-f4ead6));
+  color: var(--wood-panel-text, var(--star-raw-hex-3f2510));
+}
+
+// The question, in bold ink like a Popup header title.
+.star-popconfirm__title {
+  margin: 0;
+  font-family: var(--font-pixel);
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.35;
+  color: var(--wood-panel-text, var(--star-raw-hex-3f2510));
+  text-shadow: 1px 1px 0 var(--wood-panel-title-shadow, var(--star-raw-rgba-107-68-35-0-28));
+
+  transition: color var(--star-motion-tint-duration) var(--star-motion-tint-ease);
+}
+
+.star-popconfirm--danger .star-popconfirm__title {
+  color: var(--color-danger);
+}
+
+// The "why", one step quieter than the question.
+.star-popconfirm__description {
+  margin-top: 4px;
+  font-family: var(--font-pixel);
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--wood-panel-text-secondary, var(--star-raw-hex-5a3a1c));
+  text-shadow: 1px 1px 0 var(--wood-panel-title-shadow, var(--star-raw-rgba-107-68-35-0-28));
+}
+
+// Cancel / confirm pair, parked at the right edge above a seam — the same
+// footer read as Popup's action row.
+.star-popconfirm__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 2px solid var(--wood-panel-divider, var(--star-raw-rgba-107-68-35-0-22));
+}
+
+// Pixel triangle arrow pointing back at the trigger, solid ring colour so it
+// merges with the frame instead of floating beside it.
+.star-popconfirm__arrow-host {
+  position: absolute;
+  z-index: 0;
+}
+
+.star-popconfirm__arrow {
+  position: absolute;
+  inset: 0;
+  display: block;
+  background: var(--wood-panel-border, var(--star-raw-hex-6a350b));
+}

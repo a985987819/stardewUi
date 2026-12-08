@@ -1,0 +1,168 @@
+/**
+ * Pixel slider — a wooden rail with a parchment thumb.
+ *
+ * Layer stack inside `__track`: `__glow` is the focus halo grown 3px past the
+ * rail, `__rail` paints the dark wood ring, `__groove` is the recessed inner
+ * channel the value travels in, `__filling` paints the water inside that
+ * channel from the left edge up to the thumb, and `__thumb` is the pixel
+ * square riding on top. The glow, rail, groove, and filling share one
+ * staircase polygon (injected as `--star-slider-rail-clip` by `Slider.tsx`);
+ * the thumb has its own, finer one (`--star-slider-thumb-clip`).
+ *
+ * `$slider-groove-inset` must equal `RAIL_CORNER_STEP` in `Slider.tsx`: the
+ * fill is clipped with the *un-inset* polygon inside a box that is already
+ * inset by exactly one step, which is what keeps its stepped corners parallel
+ * to the groove's at every ratio.
+ *
+ * Colour policy: the rail and the fill are semantic tokens (`--color-border-*`,
+ * `--color-primary`), so night mode re-woods the rail for free. The thumb and
+ * the value plate are the same self-lit parchment family as the Input field
+ * (`f7efc5` / `f4ead6` / `ddc79b`), whose baked-dark ink stays readable as a
+ * lit object on the night ground.
+ */
+$slider-groove-inset: 3px;
+$slider-text: var(--star-raw-hex-4a2c1a);
+$slider-surface: var(--star-raw-hex-f7efc5);
+$slider-bevel-dark: var(--star-raw-hex-ddc79b);
+$slider-bevel-light: var(--star-raw-hex-f4ead6);
+$slider-accent: var(--star-raw-hex-71964a);
+$slider-shadow: var(--star-raw-rgba-0-0-0-0-28);
+
+.star-slider {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  color: $slider-text;
+  font-family: inherit;
+  font-size: 14px;
+  outline: none;
+}
+
+.star-slider__track {
+  position: relative;
+  flex: 1 1 auto;
+
+  // 拖动期间不允许浏览器把触摸当作页面滚动，否则移动端一拖就先滚走了。
+  height: 16px;
+  min-width: 160px;
+  touch-action: none;
+  cursor: pointer;
+}
+
+/** Focus halo: the rail's own staircase on a box grown 3px per side. */
+.star-slider__glow {
+  position: absolute;
+  inset: -3px;
+  background: $slider-accent;
+  clip-path: var(--star-slider-rail-clip);
+
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity var(--star-motion-duration-fast) var(--star-motion-ease-standard);
+}
+
+.star-slider:focus-visible .star-slider__glow {
+  opacity: 1;
+}
+
+// Dark wood ring around the channel. The clip takes box-shadow with it, so the
+// hard offset shadow rides on a `filter`, which applies after the clip.
+.star-slider__rail {
+  position: absolute;
+  inset: 0;
+  background: var(--color-border-dark);
+  clip-path: var(--star-slider-rail-clip);
+  filter: drop-shadow(1px 2px 0 $slider-shadow);
+
+  pointer-events: none;
+}
+
+// Recessed inner channel: a dark band under the top edge, a light band above
+// the bottom — the same bevel read as the Input field, just narrower.
+.star-slider__groove {
+  position: absolute;
+  inset: $slider-groove-inset;
+  background: var(--color-border);
+  clip-path: var(--star-slider-rail-clip);
+  box-shadow:
+    inset 0 2px 0 var(--star-raw-rgba-0-0-0-0-12),
+    inset 0 -2px 0 var(--star-raw-rgba-255-255-255-0-18);
+
+  pointer-events: none;
+}
+
+// The filled segment. Left/bottom edges sit exactly on the groove's, so the
+// shared staircase keeps the corners in step; the leading edge steps too,
+// because the same polygon cuts it.
+.star-slider__filling {
+  position: absolute;
+  top: $slider-groove-inset;
+  bottom: $slider-groove-inset;
+  left: $slider-groove-inset;
+
+  // `--star-slider-ratio` is a plain number [0..1] injected by Slider.tsx.
+  width: calc(var(--star-slider-ratio) * (100% - $slider-groove-inset * 2));
+  background: var(--color-primary);
+  clip-path: var(--star-slider-rail-clip);
+
+  pointer-events: none;
+}
+
+.star-slider__thumb {
+  position: absolute;
+  top: 50%;
+  left: calc($slider-groove-inset + var(--star-slider-ratio) * (100% - $slider-groove-inset * 2));
+
+  width: 16px;
+  height: 16px;
+  background: $slider-surface;
+  clip-path: var(--star-slider-thumb-clip);
+  box-shadow:
+    inset 0 2px 0 $slider-bevel-light,
+    inset 0 -2px 0 $slider-bevel-dark;
+  transform: translate(-50%, -50%);
+  filter: drop-shadow(1px 2px 0 $slider-shadow);
+
+  pointer-events: none;
+}
+
+// Pixel value plate beside the rail — a small lit sign, not a muted caption.
+.star-slider__value {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+
+  min-width: 44px;
+  height: 24px;
+  padding: 0 8px;
+
+  background: $slider-surface;
+  clip-path: var(--star-slider-thumb-clip);
+  box-shadow:
+    inset 0 2px 0 $slider-bevel-light,
+    inset 0 -2px 0 $slider-bevel-dark;
+  filter: drop-shadow(1px 2px 0 $slider-shadow);
+  color: $slider-text;
+  font-size: 12px;
+  line-height: 1;
+}
+
+// Winter shuttered the valve: same shape, drained colours, no response. The
+// root carries the filter so the plate dims together with the rail.
+.star-slider.is-disabled {
+  filter: saturate(0.35);
+  opacity: 0.62;
+  cursor: not-allowed;
+
+  .star-slider__track {
+    pointer-events: none;
+    cursor: not-allowed;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .star-slider__glow {
+    transition: none !important;
+  }
+}

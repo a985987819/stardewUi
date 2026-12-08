@@ -1,6 +1,7 @@
 import { useEffect } from 'react'
 import { useLocation, useOutletContext } from 'react-router-dom'
 import { COMPONENT_CATALOGUE_CATEGORY_META, COMPONENT_ROUTES } from '../../router/componentRegistry'
+import { usePageTitle } from '../../hooks/usePageTitle'
 import { StarTitle, StarTypewriter } from '../ui'
 import type { DocLayoutOutletContext } from './docLayoutContext'
 import type { TocItem } from './TableOfContents'
@@ -14,6 +15,7 @@ interface ComponentPageProps {
 }
 
 function StarComponentPage({ title, description, children, toc }: ComponentPageProps) {
+  usePageTitle(title)
   const outletContext = useOutletContext<DocLayoutOutletContext | null>()
   const setTableOfContents = outletContext?.setTableOfContents
   const { pathname } = useLocation()

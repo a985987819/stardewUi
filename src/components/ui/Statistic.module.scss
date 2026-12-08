@@ -1,0 +1,114 @@
+/**
+ * Pixel statistic — a stat plate nailed to the page.
+ *
+ * Layer stack: `__plate` paints the dark ring across the whole box, `__body`
+ * is inset by one ring width and paints the self-lit parchment, and both share
+ * the staircase-corner polygon injected as `--star-statistic-clip` by
+ * `Statistic.tsx` (2 steps × 2px, the Alert/Tag scale). The material is the
+ * DisplayFrame family read at small scale — dark umber ring, lit cream inner
+ * line, parchment fill, baked dark ink — so the plate glows gently on the
+ * night ground and needs no night override of its own.
+ *
+ * `--gold` / `--primary` / `--danger` re-ink only the digits, through the
+ * semantic tokens, and swap the digits' white relief shadow for the dark
+ * ledger shadow so the tinted numerals stay carved rather than washed out.
+ */
+
+$statistic-ring: 2px;
+
+.star-statistic {
+  position: relative;
+  display: inline-flex;
+  min-width: 132px;
+  font-family: var(--font-pixel);
+}
+
+.star-statistic__plate {
+  position: absolute;
+  inset: 0;
+  background: var(--star-raw-hex-562c2b);
+  clip-path: var(--star-statistic-clip);
+
+  pointer-events: none;
+}
+
+.star-statistic__body {
+  position: relative;
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+
+  margin: $statistic-ring;
+  padding: 10px 18px 12px;
+
+  background: var(--star-raw-hex-fbebc2);
+  clip-path: var(--star-statistic-clip);
+  box-shadow:
+    inset 0 2px 0 var(--star-raw-hex-fdecb1),
+    inset 0 -2px 0 var(--star-raw-rgba-0-0-0-0-08);
+}
+
+// Caption row, in the quiet ink Tag uses on parchment.
+.star-statistic__title {
+  color: var(--star-raw-hex-562c2b);
+  font-size: 12px;
+  line-height: 1.4;
+  text-align: center;
+}
+
+.star-statistic__value-row {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 4px;
+  max-width: 100%;
+}
+
+.star-statistic__value {
+  overflow: hidden;
+  color: var(--star-raw-hex-4f2b17);
+  font-size: 24px;
+  font-weight: 700;
+  line-height: 1.15;
+  font-variant-numeric: tabular-nums;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-shadow: 1px 1px 0 var(--star-raw-rgba-255-255-255-0-5);
+
+  transition: color var(--star-motion-tint-duration) var(--star-motion-tint-ease);
+}
+
+.star-statistic__prefix,
+.star-statistic__suffix {
+  flex: 0 0 auto;
+  color: var(--star-raw-hex-562c2b);
+  font-size: 13px;
+  line-height: 1.2;
+  text-shadow: 1px 1px 0 var(--star-raw-rgba-255-255-255-0-5);
+}
+
+// Tinted ledgers: the digit ink moves to the semantic token and the relief
+// shadow moves to the dark one so gold on parchment still reads as carved.
+.star-statistic--gold .star-statistic__value {
+  color: var(--color-secondary);
+  text-shadow: 1px 1px 0 var(--star-raw-rgba-107-68-35-0-28);
+}
+
+.star-statistic--primary .star-statistic__value {
+  color: var(--color-primary-dark);
+  text-shadow: 1px 1px 0 var(--star-raw-rgba-255-255-255-0-5);
+}
+
+.star-statistic--danger .star-statistic__value {
+  color: var(--color-danger);
+  text-shadow: 1px 1px 0 var(--star-raw-rgba-255-255-255-0-5);
+}
+
+// The loading placeholder keeps the plate's height so the ledger row does not
+// jump when the digits arrive.
+.star-statistic__skeleton {
+  width: 96px;
+  margin-top: 4px;
+}
