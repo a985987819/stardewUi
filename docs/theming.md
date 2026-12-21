@@ -14,17 +14,28 @@
 
 ---
 
-## 1. 只有一条颜色推导链
+## 1. Card 从一个基色推导整套光照
 
-主题色不是一个色板常量，而是一个输入：`src/utils/cardLighting.ts` 从**一个底色**推导出边框、高光、内阴影、条纹与外阴影。
+`color` 和配色预设传入的是**基色**。`src/utils/cardLighting.ts` 先用同一组 HSL 位移从基色生成可见底色，再派生边框各层、兼容光照变量、木纹与文字颜色：
 
 ```ts
-import { deriveCardLightingFromSurface, createCardPalette } from 'stardew-valley-ui'
+import { createCardPalette } from 'stardew-valley-ui'
 
-const palette = deriveCardLightingFromSurface('#82b651')
+const palette = createCardPalette('#274d70')
+// border:            基色本身
+// background:        基色 HSL(+0.18°, 饱和度 ×1.039, 亮度 +0.23)
+// borderHighlight:   HSL(-6°, 饱和度 ×0.75, 亮度 -0.15)
+// borderInnerShadow: HSL(-6°, 饱和度 ×0.90, 亮度 -0.08)
+// outerShadow:       HSL(-6°, 饱和度 ×0.72, 亮度 -0.16)，再叠加透明度
+// innerGlow:         HSL(+4°, 饱和度 ×0.34, 亮度 +0.42)，再叠加透明度
+// text:              向暗色求解至 10:1；暗面则向浅色求解至 4.8:1
 ```
 
-组件内部都走这一条链，所以**不要手调单个颜色常量**——你会得到一个和边框不匹配的面板。
+`borderOuterGlow` 会跟随派生底色的相对亮度选择方向：亮面（亮度 > 0.30）沿原配方提亮，暗面则向更暗的同色阶移动，避免暗色卡片的外沿反而发出白光。`deriveCardLightingFromSurface` 仍保留给已经持有可见底色值的调用方；`StarCard` 的 `bodyColor` 是同一语义的组件级入口，常规换肤仍应传 `color`。
+
+Card 本体是图 2 那样的**直角像素面板**：外沿 3px 深色线，内部依次铺 3px 宽的 `borderInnerShadow`、`innerBorder`、`border`、`borderHighlight`、`borderOuterGlow` 硬边色带；标题区与正文之间是 12px 的四色硬边分隔带。它不使用圆角，也不绘制柔和外投影。`borderLight`、`outerShadow`、`innerGlow`、`body*` 光照变量与木纹仍会计算并注入，便于已有自定义样式和 Canvas 消费方平滑过渡，但当前面板不会把它们当作模糊光晕绘制。
+
+想直接试颜色、检查每一层的 hex/rgba、切换明暗背景并复制 CSS 变量，可打开独立的 [Card 配色实验台](../public/card-color-lab.html)。组件内部全部走同一套配方，所以不要手调单个派生颜色常量。
 
 ## 2. 先试 prop
 
@@ -32,7 +43,7 @@ const palette = deriveCardLightingFromSurface('#82b651')
 
 | 组件 | 改颜色 | 改尺寸 | 改形态 |
 | --- | --- | --- | --- |
-| `StarCard` | `color`（任意 CSS 颜色）/ `surface`（10 个预设） | `size` | `variant` |
+| `StarCard` | `color`（自定义 hex 基色）/ `surface`（10 个基色预设）/ `bodyColor`（已有可见底色令牌） | `size` | `variant` |
 | `StarNineSliceButton` | `variant`（含 `concise` / `seasonal` 等） | `size` | `block` / `icon` |
 | `StarTag` | `tone`（6 个预设）/ `color` | — | `closable` |
 | `StarAlert` | `type` | — | `showIcon` / `closable` |
@@ -128,12 +139,11 @@ CSS Modules 把类名哈希掉了，所以这些变量**通过内联 `style` 传
 
 结论：**能用 prop 就用 prop，能内联就用内联**。跨组件的统一换肤目前没有可靠做法。
 
-## 5. 目前没有的东西
+## 5. 当前边界
 
-- **没有 `ConfigProvider` / `ThemeProvider`**。语言可以全局切换（见[接入指南](consumer-integration.md#多语言)），
-  但主题色、动效开关、尺寸档位都只能逐组件传。
-- **没有暗色模式**。木纹与羊皮纸是唯一一套配色，组件本身不响应 `prefers-color-scheme`
-  （演示站顶栏的暗色规则属于站点样式，不是组件能力）。
+- **没有 `ConfigProvider`**。语言由 `I18nProvider` 提供（见[接入指南](consumer-integration.md#多语言)），
+  日/夜模式由 `ThemeProvider` 统一驱动；主题色、动效开关、尺寸档位仍逐组件传。
+- Card 在夜间把白天派生出的底色移到同色相深胡桃，再重新计算暗面光照，不会对任意暗色输入强行反相。
 - **没有 token 层**。`--star-raw-*` 是内部基础色，随版本变动，不要依赖。
 
-这三条都在[审计报告的待办](audit-2026-10.html#status)里。
+后两项仍列在[审计报告的待办](audit-2026-10.html#status)里。

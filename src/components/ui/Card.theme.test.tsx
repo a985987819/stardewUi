@@ -1,6 +1,7 @@
 import '@testing-library/jest-dom/vitest'
 import { describe, expect, it } from 'vitest'
 import { render } from '@testing-library/react'
+import { ThemeContext } from '../../theme/context'
 import Card from './Card'
 
 describe('Card theme variables', () => {
@@ -19,12 +20,11 @@ describe('Card theme variables', () => {
     expect(card.style.getPropertyValue('--card-header-stripe-4')).toBe('#f5ab65')
     expect(card.style.getPropertyValue('--card-body-stripe-1')).not.toBe('')
     expect(card.style.getPropertyValue('--card-body-stripe-8')).not.toBe('')
+    expect(card.style.getPropertyValue('--card-text')).toBe('#3a1b0a')
+    expect(card.style.getPropertyValue('--card-text-secondary')).toBe('#4a2913')
   })
 
-  // The header and body used to each render a dedicated <canvas> surface layer.
-  // Those were dropped in the card styling rework: the header now gets its inset
-  // highlights from CSS, and only the body keeps an explicit overlay element.
-  it('keeps the header slot and the dedicated body overlay layer', () => {
+  it('keeps the header slot and renders body content without a lighting overlay', () => {
     const { container } = render(
       <Card title="Quest Board" showTitle>
         Content
@@ -32,10 +32,8 @@ describe('Card theme variables', () => {
     )
 
     expect(container.querySelector('[data-slot="card-header"]')).toBeInTheDocument()
-
-    const bodyOverlay = container.querySelector('[data-slot="card-body-overlay"]')
-    expect(bodyOverlay).toBeInTheDocument()
-    expect(bodyOverlay).toHaveAttribute('aria-hidden')
+    expect(container.querySelector('[data-slot="card-body-overlay"]')).not.toBeInTheDocument()
+    expect(container.querySelector('[class*="stardew-card__body-content"]')).toHaveTextContent('Content')
   })
 
   it('exposes independent body lighting variables so the content area keeps its highlight structure', () => {
@@ -52,7 +50,7 @@ describe('Card theme variables', () => {
     expect(card.style.getPropertyValue('--card-body-right-shadow')).not.toBe('')
   })
 
-  it('derives the full palette from a raw visible-surface color input', () => {
+  it('derives the full palette from a base color input', () => {
     const renderCard = () =>
       render(
         <Card color="#355123" title="Custom" showTitle>
@@ -65,8 +63,8 @@ describe('Card theme variables', () => {
     const { container } = renderCard()
     const card = container.firstElementChild as HTMLElement
 
-    expect(card.style.getPropertyValue('--card-bg')).toBe('#355123')
-    expect(card.style.getPropertyValue('--card-border-dark')).not.toBe('#000000')
+    expect(card.style.getPropertyValue('--card-bg')).toBe('#6aa545')
+    expect(card.style.getPropertyValue('--card-border-dark')).toBe('#355123')
     expect(card.style.getPropertyValue('--card-header-stripe-1')).not.toBe('')
     expect(card.style.getPropertyValue('--card-body-stripe-8')).not.toBe('')
   })
@@ -80,11 +78,9 @@ describe('Card theme variables', () => {
 
     const card = container.firstElementChild as HTMLElement
 
-    expect(card.style.getPropertyValue('--card-bg')).toBe('#274d70')
-    // The frame is derived from the body swatch, so it must not equal the value
-    // the caller passed in.
-    expect(card.style.getPropertyValue('--card-border')).toMatch(/^#[0-9a-f]{6}$/)
-    expect(card.style.getPropertyValue('--card-border')).not.toBe('#274d70')
+    expect(card.style.getPropertyValue('--card-bg')).toBe('#4988c3')
+    // The caller's swatch is the frame seed; the visible body comes from HSL.
+    expect(card.style.getPropertyValue('--card-border')).toBe('#274d70')
     expect(card.style.getPropertyValue('--card-border-highlight')).toBe(
       card.style.getPropertyValue('--card-top-highlight')
     )
@@ -100,17 +96,31 @@ describe('Card theme variables', () => {
     expect(card.style.getPropertyValue('--card-inner-glow')).toMatch(/^rgba\(/)
   })
 
-  it('keeps the rounded inner frame without gap-border decoration layers', () => {
+  it('uses the square pixel panel without legacy frame or gap-border nodes', () => {
     const { container } = render(<Card>Content</Card>)
     const card = container.firstElementChild as HTMLElement
     const plate = card.querySelector('[class*="stardew-card__plate"]')
     const frame = card.querySelector('[class*="stardew-card__frame"]')
     const border = card.querySelector('[class*="stardew-card__border"]')
 
-    expect(frame).toBeInTheDocument()
+    expect(card).toBeInTheDocument()
+    expect(frame).not.toBeInTheDocument()
     expect(plate).not.toBeInTheDocument()
     expect(border).not.toBeInTheDocument()
     expect(card.style.getPropertyValue('--card-gap-clip')).toBe('')
+  })
+
+  it('re-derives the dark lighting set after sinking the day body into night walnut', () => {
+    const { container } = render(
+      <ThemeContext.Provider value={{ theme: 'dark', resolvedTheme: 'dark', setTheme: () => {} }}>
+        <Card surface="lake-night">Content</Card>
+      </ThemeContext.Provider>
+    )
+    const card = container.firstElementChild as HTMLElement
+
+    expect(card.style.getPropertyValue('--card-bg')).toBe('#324353')
+    expect(card.style.getPropertyValue('--card-border-dark')).toBe('#1c252d')
+    expect(card.style.getPropertyValue('--card-border-outer-glow')).toBe('#080a0a')
   })
 
   it('falls back to the default theme instead of blanking out on an invalid color', () => {

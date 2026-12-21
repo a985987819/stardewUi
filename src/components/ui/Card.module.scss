@@ -1,61 +1,28 @@
-$shadow-color: var(--star-raw-rgba-0-0-0-0-3);
-$inner-glow: var(--star-raw-rgba-255-255-255-0-18);
-
 .stardew-card {
   position: relative;
   isolation: isolate;
   box-sizing: border-box;
   overflow: visible;
-  background: var(--card-bg);
-  border: 6px solid var(--card-border-dark);
-  border-radius: 8px;
+  padding: 15px;
+  border: 3px solid color-mix(in srgb, var(--card-border-highlight) 76%, #190700);
+  border-radius: 0;
+  background: var(--card-border-outer-glow);
+  box-shadow:
+    inset 0 0 0 3px var(--card-border-inner-shadow),
+    inset 0 0 0 6px var(--card-inner-border),
+    inset 0 0 0 9px var(--card-border),
+    inset 0 0 0 12px var(--card-border-highlight),
+    inset 0 0 0 15px var(--card-border-outer-glow);
+  color: var(--card-text);
+  font-family: var(--font-pixel);
+  font-weight: 400;
+  -webkit-font-smoothing: none;
+  -moz-osx-font-smoothing: unset;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
   transition:
     transform var(--star-motion-press-duration) var(--star-motion-press-ease),
-    box-shadow var(--star-motion-press-duration) var(--star-motion-press-ease);
-
-  &__frame,
-  &__outline {
-    position: absolute;
-    pointer-events: none;
-    z-index: 0;
-  }
-
-  &__frame {
-    inset: 0px;
-    border: 4px solid var(--card-inner-border);
-    border-radius: 2px;
-    box-shadow:
-      inset -4px 0 0 var(--card-right-edge-shadow),
-      inset 0 2px 0 var(--card-top-highlight);
-  }
-
-  &::after {
-    content: "";
-    position: absolute;
-    inset: -10px;
-    border: 4px solid var(--card-border-light);
-    border-radius: 12px;
-    pointer-events: none;
-    z-index: 0;
-  }
-
-  &--default,
-  &--elevated {
-    box-shadow:
-      0 6px 8px $shadow-color,
-      inset 0 1px 0 $inner-glow;
-  }
-
-  &--outlined {
-    box-shadow: inset 0 1px 0 $inner-glow;
-  }
-
-  &--elevated {
-    box-shadow:
-      0 10px 14px var(--star-raw-rgba-0-0-0-0-28),
-      0 4px 0 var(--star-raw-rgba-0-0-0-0-12),
-      inset 0 1px 0 $inner-glow;
-  }
+    filter var(--star-motion-tint-duration) var(--star-motion-tint-ease);
 
   &--small {
     font-size: 14px;
@@ -70,20 +37,16 @@ $inner-glow: var(--star-raw-rgba-255-255-255-0-18);
   }
 
   &--hoverable:hover {
-    transform: translate(-2px, -2px);
-    box-shadow:
-      0 12px 18px var(--star-raw-rgba-0-0-0-0-26),
-      inset 0 1px 0 var(--star-raw-rgba-255-255-255-0-2);
+    filter: brightness(1.03);
+    transform: translate(-1px, -1px);
   }
 
   &--clickable {
     cursor: pointer;
 
     &:active {
-      transform: translate(2px, 2px);
-      box-shadow:
-        0 4px 6px var(--star-raw-rgba-0-0-0-0-2),
-        inset 0 1px 0 var(--star-raw-rgba-255-255-255-0-12);
+      filter: brightness(0.98);
+      transform: translate(1px, 1px);
     }
   }
 
@@ -91,137 +54,139 @@ $inner-glow: var(--star-raw-rgba-255-255-255-0-18);
   &__body,
   &__footer {
     position: relative;
-    z-index: 1;
-  }
-
-  /**
-   * The body's inner lighting (top glow, side shadows) rides on one absolutely
-   * positioned layer rather than on `__body` itself, so the inset shadows can
-   * sit above the body's own background without stealing pointer events.
-   *
-   * These three declarations used to be Tailwind utilities written inline
-   * (`pointer-events-none absolute inset-0`). Tailwind is configured for this
-   * repo's demo site only, so the classes were absent from the published
-   * stylesheet and the layer collapsed to a zero-size inline span in every
-   * consumer project — the lighting was visible on the docs site and silently
-   * missing in the package. Keep this in the module.
-   */
-  &__body-overlay {
-    position: absolute;
-    inset: 0;
-    pointer-events: none;
+    box-sizing: border-box;
   }
 
   &__header {
+    position: relative;
+    z-index: 1;
     display: flex;
-    align-items: center;
+    align-items: flex-start;
     justify-content: flex-start;
-    gap: 12px;
-    border-bottom: 6px solid var(--card-border-dark);
-    padding: 0;
+    gap: 10px;
+    min-width: 0;
+    margin-bottom: 12px;
+    padding: 9px 5px 10px;
     background:
       linear-gradient(
-        90deg,
-        transparent calc(100% - 24px),
-        var(--card-right-edge-shadow) 4
-      ),
-      linear-gradient(
         180deg,
-        var(--card-header-stripe-1) 0%,
-        var(--card-header-stripe-1) 25%,
-        var(--card-header-stripe-2) 25%,
-        var(--card-header-stripe-2) 50%,
-        var(--card-header-stripe-3) 50%,
-        var(--card-header-stripe-3) 75%,
-        var(--card-header-stripe-4) 75%,
-        var(--card-header-stripe-4) 100%
+        var(--card-header-stripe-1) 0 25%,
+        var(--card-header-stripe-2) 25% 50%,
+        var(--card-header-stripe-3) 50% 75%,
+        var(--card-header-stripe-4) 75% 100%
       );
-    box-shadow:
-      inset 0 2px 0 var(--card-top-highlight),
-      inset 0 -3px 0 var(--card-divider-shadow);
 
-    > * {
-      padding: 12px 8px;
+    &::after {
+      content: '';
+      position: absolute;
+      right: 0;
+      bottom: -12px;
+      left: 0;
+      z-index: 2;
+      height: 12px;
+      background: linear-gradient(
+        180deg,
+        var(--card-border-inner-shadow) 0 3px,
+        var(--card-border) 3px 6px,
+        var(--card-border-highlight) 6px 9px,
+        var(--card-border-outer-glow) 9px 12px
+      );
+      pointer-events: none;
     }
   }
 
+  &__heading {
+    min-width: 0;
+  }
+
   &__title {
-    margin: 10px 0;
-    font-size: calc(1.05em + 4px);
-    font-weight: 700;
-    position: relative;
-    z-index: 3;
+    margin: 0;
     color: var(--card-text);
-    line-height: 1.6rem;
-    letter-spacing: 0.01em;
-    text-shadow: 1px 1px 0 var(--card-title-text-shadow);
+    font-size: 1.18em;
+    font-weight: 400;
+    line-height: 1.2;
+    letter-spacing: 0;
+    text-shadow: none;
+  }
+
+  &__subtitle {
+    margin-top: 2px;
+    color: var(--card-border-inner-shadow);
+    font-size: 0.95em;
+    font-weight: 400;
+    line-height: 1.2;
+    letter-spacing: 0;
+    text-shadow: none;
   }
 
   &__extra {
     display: flex;
-    align-items: center;
+    align-items: flex-start;
     gap: 8px;
     margin-left: auto;
-    position: relative;
-    z-index: 3;
   }
 
   &__body {
-    padding: 8px;
+    z-index: 1;
+    min-width: 0;
+    padding: 10px 5px 14px;
     color: var(--card-text-secondary);
-    line-height: 1.6;
-    text-shadow: 1px 1px 0 var(--card-title-text-shadow);
-
-    &::before {
-      content: "";
-      position: absolute;
-      inset: 0;
-      z-index: 2;
-      pointer-events: none;
-      box-shadow:
-        inset 0 4px 0 var(--card-top-highlight),
-        inset 0px 0 0 var(--card-right-edge-shadow),
-        inset 0 6px 0 var(--card-divider-shadow);
-    }
-  }
-
-  &--with-title &__body {
-    padding-top: 8px;
+    font-size: 1em;
+    line-height: 1.5;
+    letter-spacing: 0;
+    text-shadow: none;
+    background:
+      linear-gradient(
+        180deg,
+        var(--card-body-stripe-1) 0 12.5%,
+        var(--card-body-stripe-2) 12.5% 25%,
+        var(--card-body-stripe-3) 25% 37.5%,
+        var(--card-body-stripe-4) 37.5% 50%,
+        var(--card-body-stripe-5) 50% 62.5%,
+        var(--card-body-stripe-6) 62.5% 75%,
+        var(--card-body-stripe-7) 75% 87.5%,
+        var(--card-body-stripe-8) 87.5% 100%
+      );
   }
 
   &__body-content {
-    position: relative;
-    z-index: 3;
-  }
-
-  &__surface {
-    position: absolute;
-    inset: 0;
-    z-index: -1;
-    pointer-events: none;
-    overflow: hidden;
-  }
-
-  &__surface-canvas {
-    display: block;
-    width: 100%;
-    height: 100%;
-    image-rendering: pixelated;
-    image-rendering: crisp-edges;
+    min-width: 0;
   }
 
   &__footer {
+    position: relative;
+    z-index: 1;
     display: flex;
     align-items: center;
     justify-content: flex-end;
     gap: 8px;
-    padding: 12px 18px 16px;
-    background: linear-gradient(
-      180deg,
-      var(--card-footer-top),
-      var(--card-footer-bottom)
-    );
-    border-top: 2px solid var(--card-footer-border);
+    margin-top: 12px;
+    padding: 10px 5px 4px;
+    background:
+      linear-gradient(
+        180deg,
+        var(--card-footer-top),
+        var(--card-footer-bottom)
+      ),
+      var(--card-bg);
+
+    &::before {
+      content: '';
+      position: absolute;
+      top: -12px;
+      right: 0;
+      left: 0;
+      z-index: 2;
+      height: 12px;
+      background: linear-gradient(
+        180deg,
+        var(--card-border-inner-shadow) 0 3px,
+        var(--card-border) 3px 6px,
+        var(--card-border-highlight) 6px 9px,
+        var(--card-border-outer-glow) 9px 12px
+      );
+      pointer-events: none;
+    }
   }
 
   &__image {
@@ -230,6 +195,7 @@ $inner-glow: var(--star-raw-rgba-255-255-255-0-18);
     width: 100%;
     overflow: hidden;
     border-bottom: 3px solid var(--card-image-divider);
+    box-shadow: 0 3px 0 var(--card-border-outer-glow);
 
     img {
       display: block;
@@ -241,22 +207,23 @@ $inner-glow: var(--star-raw-rgba-255-255-255-0-18);
   }
 
   &__meta {
-    padding: 10px 0;
+    padding: 8px 2px;
   }
 
   &__meta-title {
     margin: 0 0 4px;
-    font-size: 1em;
-    font-weight: 700;
     color: var(--card-text);
-    text-shadow: 1px 1px 0 var(--card-title-text-shadow);
+    font-size: 1em;
+    font-weight: 400;
+    line-height: 1.2;
+    text-shadow: none;
   }
 
   &__meta-desc {
     margin: 0;
-    font-size: 0.9em;
-    line-height: 1.5;
     color: var(--card-text-secondary);
-    text-shadow: 1px 1px 0 var(--card-title-text-shadow);
+    font-size: 0.9em;
+    line-height: 1.45;
+    text-shadow: none;
   }
 }

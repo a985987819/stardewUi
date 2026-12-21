@@ -117,7 +117,7 @@ function StarMessageCard({
         entranceClass,
         visible && styles['stardew-message--visible']
       )}
-      color={theme.fill}
+      bodyColor={theme.fill}
       size="small"
       onClick={onClick ? handleMessageClick : undefined}
       style={

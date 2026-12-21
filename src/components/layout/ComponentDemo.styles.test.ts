@@ -11,18 +11,13 @@ describe('component demo frame styles', () => {
     expect(scss).not.toContain('overflow-hidden')
   })
 
-  it('implements the card outer ring with an after pseudo-element', () => {
+  it('draws the square pixel frame on the card itself without an outer pseudo-ring', () => {
     const cardTsx = readFileSync(resolve(process.cwd(), 'src/components/ui/Card.tsx'), 'utf8')
     const cardScss = readFileSync(resolve(process.cwd(), 'src/components/ui/Card.module.scss'), 'utf8')
 
-    expect(cardTsx).not.toContain("stardew-card__outline")
-
-    const afterBlock = cardScss.match(/&::after\s*\{[^}]*\}/)
-    expect(afterBlock).not.toBeNull()
-
-    // The ring is an expanded pseudo-element, so it has to offset outwards from
-    // the card box. The value moved to `calc(-1 * $card-halo-gap)` when the ring
-    // became a gap frame; only the direction is a contract, not the pixels.
-    expect(afterBlock?.[0]).toMatch(/inset:\s*(calc\(\s*-1|-\d+px)/)
+    expect(cardTsx).not.toContain('stardew-card__outline')
+    expect(cardScss).not.toMatch(/^ {2}&::after\s*\{/m)
+    expect(cardScss).toMatch(/border:\s*3px solid color-mix/)
+    expect(cardScss).toContain('inset 0 0 0 15px var(--card-border-outer-glow)')
   })
 })

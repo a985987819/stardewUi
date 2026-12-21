@@ -1,0 +1,530 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>Card 配色实验台</title>
+  <style>
+    :root {
+      --paper: #f7eedf; --paper-strong: #fffaf1; --ink: #34261f; --muted: #766257;
+      --line: #d9c6ac; --accent: #a64f18; --accent-dark: #71340f;
+      --shadow: 0 18px 55px rgba(66, 41, 23, .14); color-scheme: light;
+      font-family: "Microsoft YaHei", "PingFang SC", "Noto Sans SC", system-ui, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body {
+      min-height: 100vh; margin: 0; color: var(--ink);
+      background: radial-gradient(circle at 12% 5%, rgba(236,177,92,.22), transparent 30rem),
+        radial-gradient(circle at 90% 0%, rgba(130,163,103,.16), transparent 28rem),
+        linear-gradient(180deg, #fbf5e9 0%, #efe2cf 100%);
+    }
+    button, input { font: inherit; } button { cursor: pointer; }
+    .shell { width: min(1480px, calc(100% - 32px)); margin: 0 auto; padding: 34px 0 60px; }
+    .masthead { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; margin-bottom: 24px; }
+    .eyebrow { margin: 0 0 6px; color: var(--accent); font-size: 12px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; }
+    h1 { margin: 0; font-size: clamp(30px,4vw,50px); line-height: 1.08; letter-spacing: -.04em; }
+    .lede { max-width: 720px; margin: 10px 0 0; color: var(--muted); line-height: 1.75; }
+    .source-note { flex: 0 0 auto; padding: 10px 14px; border: 1px solid var(--line); border-radius: 999px; background: rgba(255,250,241,.7); color: var(--muted); font-size: 12px; }
+    .workspace { display: grid; grid-template-columns: minmax(420px,.92fr) minmax(0,1.08fr); gap: 22px; align-items: start; }
+    .panel { border: 1px solid rgba(152,117,83,.3); border-radius: 20px; background: rgba(255,250,241,.86); box-shadow: var(--shadow); backdrop-filter: blur(14px); }
+    .controls-panel { position: relative; z-index: 2; align-self: start; padding: 20px; }
+    .panel-title { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0 0 14px; font-size: 16px; }
+    .panel-title small { color: var(--muted); font-size: 12px; font-weight: 500; }
+    .input-row { display: grid; grid-template-columns: 52px minmax(0,1fr) auto; gap: 10px; align-items: center; }
+    .native-color { width: 52px; height: 46px; padding: 3px; border: 1px solid var(--line); border-radius: 12px; background: #fff; }
+    .hex-wrap { position: relative; }
+    .hex-wrap::before { content: "#"; position: absolute; left: 13px; top: 50%; z-index: 1; color: var(--muted); transform: translateY(-50%); font-family: ui-monospace,consolas,monospace; }
+    #hexInput { width: 100%; height: 46px; padding: 0 12px 0 28px; border: 1px solid var(--line); border-radius: 12px; outline: none; background: #fffdf9; color: var(--ink); font: 700 15px ui-monospace,consolas,monospace; text-transform: lowercase; }
+    #hexInput:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(166,79,24,.13); }
+    #hexInput[aria-invalid="true"] { border-color: #b6382d; }
+    .icon-btn,.text-btn,.preset-btn { min-height: 42px; border: 1px solid var(--line); border-radius: 11px; background: #fffdf9; color: var(--ink); transition: transform .12s ease,background .12s ease; }
+    .icon-btn { padding: 0 14px; font-weight: 700; white-space: nowrap; }
+    .icon-btn:hover,.text-btn:hover,.preset-btn:hover { background: #fff; border-color: #c7a983; transform: translateY(-1px); }
+    .icon-btn:active,.text-btn:active,.preset-btn:active { transform: translateY(1px); }
+    button:focus-visible { outline: 3px solid rgba(166,79,24,.25); outline-offset: 2px; }
+    .icon-btn[disabled] { cursor: not-allowed; opacity: .48; transform: none; }
+    .action-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+    .text-btn { padding: 0 14px; font-size: 13px; font-weight: 700; }
+    .helper { min-height: 20px; margin: 7px 2px 0; color: var(--muted); font-size: 12px; }
+    .helper.error { color: #a42f26; }
+    .presets { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 14px; }
+    .preset-btn { display: inline-flex; align-items: center; gap: 7px; min-height: 34px; padding: 0 10px; font: 600 12px ui-monospace,consolas,monospace; }
+    .preset-dot { width: 12px; height: 12px; border: 1px solid rgba(0,0,0,.18); border-radius: 3px; background: var(--dot); }
+    .backdrop-picker { display: flex; flex-wrap: wrap; gap: 7px; }
+    .backdrop-btn { padding: 7px 11px; border: 1px solid var(--line); border-radius: 999px; background: rgba(255,253,249,.88); color: var(--muted); font-size: 12px; font-weight: 700; }
+    .backdrop-btn[aria-pressed="true"] { border-color: var(--accent-dark); background: var(--ink); color: #fff8ec; }
+    .stage { position: relative; display: grid; place-items: center; min-height: 430px; margin-top: 18px; padding: 58px 42px; overflow: hidden; border: 1px solid rgba(115,87,60,.28); border-radius: 16px; transition: background .2s ease; }
+    .stage[data-backdrop="parchment"] { background: linear-gradient(rgba(255,255,255,.42) 1px,transparent 1px), linear-gradient(90deg,rgba(255,255,255,.42) 1px,transparent 1px), linear-gradient(145deg,#ead7b8,#f7ead2); background-size: 22px 22px,22px 22px,auto; }
+    .stage[data-backdrop="forest"] { background: radial-gradient(circle at 18% 20%,rgba(132,168,92,.28),transparent 16rem), linear-gradient(145deg,#203421,#354f31 54%,#1d2e20); }
+    .stage[data-backdrop="night"] { background: radial-gradient(circle at 80% 8%,rgba(95,118,190,.26),transparent 17rem), linear-gradient(145deg,#131727,#21263d 52%,#111422); }
+    .stage[data-backdrop="checker"] { background-color: #e8e1d6; background-image: linear-gradient(45deg,#d0c5b5 25%,transparent 25%),linear-gradient(-45deg,#d0c5b5 25%,transparent 25%),linear-gradient(45deg,transparent 75%,#d0c5b5 75%),linear-gradient(-45deg,transparent 75%,#d0c5b5 75%); background-size: 28px 28px; background-position: 0 0,0 14px,14px -14px,-14px 0; }
+    @font-face {
+      font-family: "BoutiqueBitmap9x9";
+      src: url("./card-lab-font.woff2") format("woff2");
+      font-display: swap;
+    }
+    .card-preview {
+      position: relative;
+      isolation: isolate;
+      box-sizing: border-box;
+      width: min(360px, 100%);
+      padding: 15px;
+      overflow: visible;
+      border: 3px solid color-mix(in srgb, var(--card-border-highlight) 76%, #190700);
+      border-radius: 0;
+      background: var(--card-border-outer-glow);
+      box-shadow:
+        inset 0 0 0 3px var(--card-border-inner-shadow),
+        inset 0 0 0 6px var(--card-inner-border),
+        inset 0 0 0 9px var(--card-border),
+        inset 0 0 0 12px var(--card-border-highlight),
+        inset 0 0 0 15px var(--card-border-outer-glow);
+      color: var(--card-text);
+      font-family: "BoutiqueBitmap9x9", "Microsoft YaHei", monospace;
+      font-size: 16px;
+      font-weight: 400;
+      line-height: 1.5;
+      -webkit-font-smoothing: none;
+      -moz-osx-font-smoothing: unset;
+      image-rendering: pixelated;
+      transition: transform .12s steps(2), filter .12s steps(2);
+    }
+    .card-preview:hover { filter: brightness(1.03); transform: translate(-1px, -1px); }
+    .preview-header, .preview-body, .preview-footer { position: relative; z-index: 1; box-sizing: border-box; }
+    .preview-header {
+      margin-bottom: 12px;
+      padding: 9px 5px 10px;
+      background: linear-gradient(180deg, var(--card-header-stripe-1) 0 25%, var(--card-header-stripe-2) 25% 50%, var(--card-header-stripe-3) 50% 75%, var(--card-header-stripe-4) 75% 100%);
+    }
+    .preview-header::after, .preview-footer::before {
+      content: "";
+      position: absolute;
+      right: 0;
+      left: 0;
+      z-index: 2;
+      height: 12px;
+      background: linear-gradient(180deg, var(--card-border-inner-shadow) 0 3px, var(--card-border) 3px 6px, var(--card-border-highlight) 6px 9px, var(--card-border-outer-glow) 9px 12px);
+      pointer-events: none;
+    }
+    .preview-header::after { bottom: -12px; }
+    .preview-header h2 { margin: 0; color: var(--card-text); font-size: 1.18em; font-weight: 400; line-height: 1.2; letter-spacing: 0; text-shadow: none; }
+    .preview-subtitle { margin: 2px 0 0; color: var(--card-border-inner-shadow); font-size: .95em; line-height: 1.2; text-shadow: none; }
+    .preview-body {
+      padding: 10px 5px 14px;
+      color: var(--card-text-secondary);
+      line-height: 1.5;
+      text-shadow: none;
+      background: linear-gradient(180deg, var(--card-body-stripe-1) 0 12.5%, var(--card-body-stripe-2) 12.5% 25%, var(--card-body-stripe-3) 25% 37.5%, var(--card-body-stripe-4) 37.5% 50%, var(--card-body-stripe-5) 50% 62.5%, var(--card-body-stripe-6) 62.5% 75%, var(--card-body-stripe-7) 75% 87.5%, var(--card-body-stripe-8) 87.5% 100%);
+    }
+    .preview-body-content { min-width: 0; }
+    .preview-body-content p { margin: 0; }
+    .preview-footer {
+      display: flex;
+      justify-content: flex-end;
+      margin-top: 12px;
+      padding: 10px 5px 4px;
+      background: linear-gradient(180deg, var(--card-footer-top), var(--card-footer-bottom)), var(--card-bg);
+    }
+    .preview-footer::before { top: -12px; }
+    .preview-action { padding: 4px 10px; border: 2px solid var(--card-border-inner-shadow); border-radius: 0; background: var(--card-bg); color: var(--card-text); font-size: .8em; text-shadow: none; }
+    .direction-banner { display: grid; grid-template-columns: auto 1fr; gap: 12px; align-items: center; margin-top: 12px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 13px; background: #fffdf8; }
+    .direction-banner.dark-banner { border-color: #334553; background: #192633; color: #e7edf2; }
+    .direction-icon { display: grid; place-items: center; width: 38px; height: 38px; border-radius: 10px; background: rgba(255,255,255,.65); font-size: 19px; }
+    .dark-banner .direction-icon { background: rgba(255,255,255,.09); }
+    .direction-banner strong { display: block; margin-bottom: 2px; font-size: 13px; } .direction-banner span { display: block; opacity: .72; font-size: 12px; line-height: 1.5; }
+    .invoice-panel { position: sticky; top: 18px; max-height: calc(100vh - 36px); overflow: auto; padding: 20px; }
+    .summary-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 16px; }
+    .summary-card { padding: 12px; border: 1px solid var(--line); border-radius: 13px; background: #fffdf8; }
+    .summary-card .label { color: var(--muted); font-size: 11px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; }
+    .summary-card .value { margin-top: 5px; font: 700 15px ui-monospace,consolas,monospace; } .summary-card .sub { margin-top: 3px; color: var(--muted); font-size: 11px; }
+    .glow-compare { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 10px; margin-bottom: 16px; padding: 12px; border: 1px solid var(--line); border-radius: 13px; background: #fffdf8; }
+    .compare-chip { min-width: 0; padding: 10px; border: 1px solid rgba(0,0,0,.1); border-radius: 10px; background: var(--chip); color: var(--chip-text,#fff); font: 700 12px ui-monospace,consolas,monospace; text-align: center; }
+    .compare-arrow { color: var(--muted); font-size: 20px; }
+    .palette-group { margin-top: 19px; } .palette-group h3 { display: flex; align-items: center; gap: 8px; margin: 0 0 9px; color: var(--muted); font-size: 12px; letter-spacing: .09em; text-transform: uppercase; }
+    .palette-group h3::after { content: ""; height: 1px; flex: 1; background: var(--line); }
+    .palette-list { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px; }
+    .color-row { display: grid; grid-template-columns: 38px minmax(0,1fr); gap: 10px; align-items: center; width: 100%; padding: 9px; border: 1px solid rgba(177,145,111,.35); border-radius: 11px; background: rgba(255,253,248,.9); color: inherit; text-align: left; transition: transform .12s ease,border-color .12s ease; }
+    .color-row:hover { z-index: 1; border-color: #b88c62; transform: translateY(-1px); }
+    .swatch { width: 38px; height: 38px; border: 1px solid rgba(0,0,0,.18); border-radius: 9px; background: var(--swatch); box-shadow: inset 0 0 0 2px rgba(255,255,255,.25); }
+    .color-meta { min-width: 0; } .color-name { display: block; font-size: 12px; font-weight: 800; } .color-code { display: block; overflow: hidden; color: #44332a; font: 600 11px ui-monospace,consolas,monospace; text-overflow: ellipsis; white-space: nowrap; } .color-formula { display: block; margin-top: 2px; color: var(--muted); font-size: 10px; line-height: 1.35; }
+    .footer-actions { display: flex; align-items: center; gap: 10px; margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--line); }
+    .primary-btn { min-height: 44px; padding: 0 17px; border: 0; border-radius: 11px; background: var(--accent-dark); color: #fff9ef; font-weight: 800; box-shadow: 0 6px 0 #482006; transition: transform .1s ease,box-shadow .1s ease; }
+    .primary-btn:hover { transform: translateY(-1px); box-shadow: 0 7px 0 #482006; } .primary-btn:active { transform: translateY(3px); box-shadow: 0 3px 0 #482006; }
+    .copy-status { min-height: 18px; color: #3e6c39; font-size: 12px; font-weight: 700; }
+    .toast { position: fixed; left: 50%; bottom: 24px; z-index: 20; padding: 10px 15px; border-radius: 999px; background: #2d211b; color: #fff8ed; box-shadow: 0 10px 30px rgba(0,0,0,.24); font-size: 12px; font-weight: 700; opacity: 0; pointer-events: none; transform: translate(-50%,12px); transition: opacity .16s ease,transform .16s ease; }
+    .toast.show { opacity: 1; transform: translate(-50%,0); }
+    @media (max-width:980px) { .workspace { grid-template-columns: 1fr; } .invoice-panel { position: static; max-height: none; } }
+    @media (max-width:620px) { .shell { width: min(100% - 20px,1480px); padding-top: 22px; } .masthead { align-items: flex-start; flex-direction: column; gap: 12px; } .controls-panel,.invoice-panel { padding: 15px; border-radius: 16px; } .input-row { grid-template-columns: 48px minmax(0,1fr); } .input-row .icon-btn { grid-column: 1/-1; } .stage { min-height: 390px; padding: 54px 26px; } .palette-list,.summary-grid { grid-template-columns: 1fr; } }
+    @media (prefers-reduced-motion:reduce) { *,*::before,*::after { transition: none !important; } }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <header class="masthead">
+      <div>
+        <p class="eyebrow">Stardew Valley UI · Color Lab</p>
+        <h1>Card 配色实验台</h1>
+        <p class="lede">输入一个基色，查看它如何按原始 HSL 配方生成底色、边框、高光、内阴影、外阴影、内高光、木纹和文字。点击任意色块即可复制。</p>
+      </div>
+      <div class="source-note">配方与 <code>src/utils/cardLighting.ts</code> 同步</div>
+    </header>
+    <div class="workspace">
+      <section class="panel controls-panel" aria-label="颜色输入与卡片预览">
+        <h2 class="panel-title">基色实验 <small id="surfaceMode">日间派生</small></h2>
+        <div class="input-row">
+          <input id="colorPicker" class="native-color" type="color" value="#fa9305" aria-label="选择基色">
+          <label class="hex-wrap">
+            <span style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0)">十六进制基色</span>
+            <input id="hexInput" type="text" value="fa9305" maxlength="7" spellcheck="false" autocomplete="off" aria-describedby="inputHelper">
+          </label>
+          <button id="eyeDropperBtn" class="icon-btn" type="button" title="使用系统屏幕取色器">屏幕取色</button>
+        </div>
+        <p id="inputHelper" class="helper">支持 3 位或 6 位十六进制；非法输入不会覆盖当前颜色。</p>
+        <div class="action-row">
+          <button id="randomBtn" class="text-btn" type="button">随机一色</button>
+          <button id="resetBtn" class="text-btn" type="button">恢复默认</button>
+        </div>
+        <div id="presets" class="presets" aria-label="基色预设"></div>
+        <div style="margin-top:18px">
+          <h2 class="panel-title" style="margin-bottom:10px">预览背景</h2>
+          <div id="backdrops" class="backdrop-picker" aria-label="预览背景">
+            <button class="backdrop-btn" type="button" data-backdrop="parchment" aria-pressed="true">羊皮纸</button>
+            <button class="backdrop-btn" type="button" data-backdrop="forest" aria-pressed="false">深林</button>
+            <button class="backdrop-btn" type="button" data-backdrop="night" aria-pressed="false">夜晚</button>
+            <button class="backdrop-btn" type="button" data-backdrop="checker" aria-pressed="false">棋盘格</button>
+          </div>
+        </div>
+        <div id="stage" class="stage" data-backdrop="parchment">
+          <article id="cardPreview" class="card-preview" aria-label="Card 配色预览">
+            <header class="preview-header">
+              <div>
+                <h2 id="previewTitle">主题卡片</h2>
+                <p class="preview-subtitle">配色预览</p>
+              </div>
+            </header>
+            <div class="preview-body">
+              <div class="preview-body-content">
+                <p>这颗点心能让你保持精神。</p>
+                <p>食用后恢复 125 点能量。</p>
+              </div>
+            </div>
+          </article>
+        </div>
+        <div id="directionBanner" class="direction-banner" role="status"></div>
+      </section>
+      <aside class="panel invoice-panel" aria-label="派生颜色清单">
+        <h2 class="panel-title">派生结果 <small>点击色块复制</small></h2>
+        <div class="summary-grid">
+          <div class="summary-card"><div class="label">输入基色</div><div id="baseValue" class="value">#fa9305</div><div id="baseHsl" class="sub"></div></div>
+          <div class="summary-card"><div class="label">可见底色</div><div id="bodyValue" class="value">#ffc675</div><div id="bodyLuminance" class="sub"></div></div>
+        </div>
+        <div id="glowCompare" class="glow-compare" aria-label="基色与外高光对比">
+          <div id="borderChip" class="compare-chip" style="--chip:#fa9305;--chip-text:#fff">border<br>#fa9305</div>
+          <div class="compare-arrow" aria-hidden="true">→</div>
+          <div id="glowChip" class="compare-chip" style="--chip:#d49667;--chip-text:#2d211b">outerGlow<br>#d49667</div>
+        </div>
+        <div id="paletteGroups"></div>
+        <div class="footer-actions">
+          <button id="copyCssBtn" class="primary-btn" type="button">复制 CSS 变量</button>
+          <span id="copyStatus" class="copy-status" aria-live="polite"></span>
+        </div>
+      </aside>
+    </div>
+  </div>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <script>
+    (() => {
+      'use strict'
+      const DEFAULT_BASE = '#fa9305'
+      const DARK_SURFACE_LUMINANCE = 0.3
+      const HEADER_STRIPE_SHIFTS = [[-0.2,1.035,0.23],[-2.39,1.017,0.213],[-1.81,0.918,0.18],[-5.98,0.918,0.18]]
+      const BODY_STRIPE_SHIFTS = [[-0.1,1.035,0.255],[-0.4,1.03,0.245],[-0.8,1.02,0.235],[-1.4,1,0.225],[-2.1,0.975,0.215],[-3,0.95,0.2],[-4.3,0.93,0.19],[-5.98,0.918,0.18]]
+      const PRESETS = [['night-village','#2f1e27'],['forest-farm','#48652c'],['wooden-cabin','#6f3a18'],['lake-night','#274d70'],['flower-festival','#82445f'],['mine-starry','#34458a'],['farmland','#7a4824'],['orchard-grass','#355123'],['workshop-ore','#39434c'],['night-celebration','#202f76']]
+      const clamp = (value,min = 0,max = 1) => Math.max(min,Math.min(max,value))
+
+      function normalizeHex(input) {
+        const raw = String(input || '').trim().replace(/^#/,'')
+        if (/^[0-9a-fA-F]{3}$/.test(raw)) return '#' + raw.split('').map((char) => char + char).join('').toLowerCase()
+        if (/^[0-9a-fA-F]{6}$/.test(raw)) return '#' + raw.toLowerCase()
+        return null
+      }
+      function hexToRgb(hex) {
+        const normalized = normalizeHex(hex)
+        if (!normalized) throw new Error('Invalid hex')
+        const value = Number.parseInt(normalized.slice(1),16)
+        return { r: (value >> 16) & 255, g: (value >> 8) & 255, b: value & 255 }
+      }
+      function rgbToHex({ r,g,b }) {
+        return '#' + [r,g,b].map((value) => Math.max(0,Math.min(255,Math.round(value))).toString(16).padStart(2,'0')).join('')
+      }
+      function resolveHex(input) {
+        const normalized = normalizeHex(input)
+        if (!normalized) return DEFAULT_BASE
+        try { return rgbToHex(hexToRgb(normalized)) } catch { return DEFAULT_BASE }
+      }
+      function toRgba({ r,g,b },alpha) { return `rgba(${Math.round(r)}, ${Math.round(g)}, ${Math.round(b)}, ${alpha})` }
+      function mixColors(base,target,weight) {
+        const a = hexToRgb(base); const b = hexToRgb(target)
+        return rgbToHex({ r: a.r + (b.r - a.r) * weight, g: a.g + (b.g - a.g) * weight, b: a.b + (b.b - a.b) * weight })
+      }
+      function rgbToHsl({ r,g,b }) {
+        const red = r / 255; const green = g / 255; const blue = b / 255
+        const max = Math.max(red,green,blue); const min = Math.min(red,green,blue); const lightness = (max + min) / 2
+        if (max === min) return { h: 0, s: 0, l: lightness }
+        const delta = max - min
+        const saturation = lightness > 0.5 ? delta / (2 - max - min) : delta / (max + min)
+        let hue
+        if (max === red) hue = (green - blue) / delta + (green < blue ? 6 : 0)
+        else if (max === green) hue = (blue - red) / delta + 2
+        else hue = (red - green) / delta + 4
+        return { h: hue * 60, s: saturation, l: lightness }
+      }
+      function hslToRgb({ h,s,l }) {
+        const hue = ((h % 360) + 360) % 360
+        const chroma = (1 - Math.abs(2 * l - 1)) * s
+        const x = chroma * (1 - Math.abs((hue / 60) % 2 - 1)); const m = l - chroma / 2
+        let red = 0; let green = 0; let blue = 0
+        if (hue < 60) { red = chroma; green = x } else if (hue < 120) { red = x; green = chroma }
+        else if (hue < 180) { green = chroma; blue = x } else if (hue < 240) { green = x; blue = chroma }
+        else if (hue < 300) { red = x; blue = chroma } else { red = chroma; blue = x }
+        return { r: (red + m) * 255, g: (green + m) * 255, b: (blue + m) * 255 }
+      }
+      function shiftColor(hex,hueShift,saturationScale,lightnessShift) {
+        const hsl = rgbToHsl(hexToRgb(hex))
+        return rgbToHex(hslToRgb({ h: hsl.h + hueShift, s: clamp(hsl.s * saturationScale), l: clamp(hsl.l + lightnessShift) }))
+      }
+      function relativeLuminance(hex) {
+        const { r,g,b } = hexToRgb(hex)
+        const linear = (channel) => { const n = channel / 255; return n <= 0.03928 ? n / 12.92 : ((n + 0.055) / 1.055) ** 2.4 }
+        return 0.2126 * linear(r) + 0.7152 * linear(g) + 0.0722 * linear(b)
+      }
+      function contrastRatio(foreground,background) {
+        const fg = relativeLuminance(foreground); const bg = relativeLuminance(background)
+        return (Math.max(fg,bg) + 0.05) / (Math.min(fg,bg) + 0.05)
+      }
+      function createContrastColor(seed,background,minimumContrast,mode) {
+        const target = mode === 'darken' ? '#000000' : '#fff8ef'
+        let best = seed; let bestContrast = contrastRatio(best,background)
+        for (let weight = 0.08; weight <= 1.0001; weight += 0.08) {
+          const candidate = mixColors(seed,target,weight); const contrast = contrastRatio(candidate,background)
+          if (contrast > bestContrast) { best = candidate; bestContrast = contrast }
+          if (contrast >= minimumContrast) return candidate
+        }
+        return best
+      }
+      function deriveCardSurfaceFromFrame(base) { return shiftColor(base,0.18,1.039,0.23) }
+      function isDarkSurfaceColor(hex) { return relativeLuminance(hex) <= DARK_SURFACE_LUMINANCE }
+
+      function getCardLighting(themeColor) {
+        const border = resolveHex(themeColor)
+        const titleShadowColor = shiftColor(border,-5,0.92,-0.18)
+        const borderHighlight = shiftColor(border,-6,0.75,-0.15)
+        const borderInnerShadow = shiftColor(border,-6,0.9,-0.08)
+        const borderHsl = rgbToHsl(hexToRgb(border))
+        const darkSurface = isDarkSurfaceColor(deriveCardSurfaceFromFrame(border))
+        const outerLightnessShift = darkSurface ? -Math.min(0.118,borderHsl.l * 0.75) : 0.118
+        const borderOuterGlow = shiftColor(border,-9,0.58,outerLightnessShift)
+        const shadowSeed = shiftColor(border,-6,0.72,-0.16)
+        const glowSeed = shiftColor(border,4,0.34,0.42)
+        return {
+          border, borderHighlight, borderInnerShadow, borderOuterGlow,
+          outerShadow: toRgba(hexToRgb(shadowSeed),0.3),
+          outerShadowHover: toRgba(hexToRgb(shadowSeed),0.26),
+          outerShadowActive: toRgba(hexToRgb(shadowSeed),0.2),
+          innerGlow: toRgba(hexToRgb(glowSeed),0.22),
+          titleTextShadow: toRgba(hexToRgb(titleShadowColor),0.28),
+          headerStripes: [shiftColor(border,0,1,0.06),shiftColor(border,0,1,0.02),shiftColor(border,0,1,-0.02),shiftColor(border,0,1,-0.06)],
+          darkSurface, outerLightnessShift,
+        }
+      }
+
+      function createCardPalette(baseInput) {
+        const borderDark = resolveHex(baseInput); const lighting = getCardLighting(borderDark)
+        const background = deriveCardSurfaceFromFrame(borderDark)
+        const backgroundLight = shiftColor(borderDark,-0.1,1.035,0.255)
+        const backgroundDark = shiftColor(borderDark,-4.3,0.93,0.19)
+        const headerStripes = HEADER_STRIPE_SHIFTS.map(([h,s,l]) => shiftColor(borderDark,h,s,l))
+        const bodyStripes = BODY_STRIPE_SHIFTS.map(([h,s,l]) => shiftColor(borderDark,h,s,l))
+        const lightSurface = !isDarkSurfaceColor(background)
+        const borderLightSeed = lightSurface ? shiftColor(borderDark,-12,0.88,-0.14) : mixColors(backgroundLight,'#fff5e3',0.44)
+        const textSeed = lightSurface ? shiftColor(borderDark,-14,0.72,-0.24) : mixColors(backgroundLight,'#fff7eb',0.48)
+        const text = createContrastColor(textSeed,background,lightSurface ? 10 : 4.8,lightSurface ? 'darken' : 'lighten')
+        const borderLight = createContrastColor(borderLightSeed,background,lightSurface ? 2.6 : 2.2,lightSurface ? 'darken' : 'lighten')
+        const innerBorder = mixColors(borderDark,'#8b4513',0.35)
+        return {
+          ...lighting, background, backgroundLight, backgroundDark, borderDark, borderLight, innerBorder, text,
+          textSecondary: mixColors(text,background,lightSurface ? 0.08 : 0.22),
+          sectionBackground: toRgba(hexToRgb(lightSurface ? '#ffffff' : '#fff7ef'),lightSurface ? 0.12 : 0.1),
+          headerStripes, bodyStripes,
+          footerTop: toRgba(hexToRgb(lightSurface ? '#ffffff' : '#fff8ef'),lightSurface ? 0.1 : 0.08),
+          footerBottom: toRgba(hexToRgb(borderLight),lightSurface ? 0.08 : 0.14),
+          footerBorder: toRgba(hexToRgb(borderLight),lightSurface ? 0.26 : 0.32),
+          imageDivider: toRgba(hexToRgb(borderLight),lightSurface ? 0.35 : 0.28),
+          bodyTopGlow: toRgba(hexToRgb(backgroundLight),lightSurface ? 0.34 : 0.22),
+          bodyBottomShadow: toRgba(hexToRgb(borderDark),lightSurface ? 0.16 : 0.28),
+          bodyRightShadow: toRgba(hexToRgb(lighting.borderOuterGlow),lightSurface ? 0.9 : 0.72),
+          bodyLeftGlow: toRgba(hexToRgb(backgroundLight),lightSurface ? 0.5 : 0.34),
+          lightSurface,
+        }
+      }
+      const CSS_VARIABLES = [
+        ['--card-bg','background'],['--card-bg-light','backgroundLight'],['--card-bg-dark','backgroundDark'],
+        ['--card-border','border'],['--card-border-dark','borderDark'],['--card-border-light','borderLight'],
+        ['--card-inner-border','innerBorder'],['--card-border-highlight','borderHighlight'],
+        ['--card-border-inner-shadow','borderInnerShadow'],['--card-border-outer-glow','borderOuterGlow'],
+        ['--card-outer-shadow','outerShadow'],['--card-outer-shadow-hover','outerShadowHover'],
+        ['--card-outer-shadow-active','outerShadowActive'],['--card-inner-glow','innerGlow'],
+        ['--card-text','text'],['--card-text-secondary','textSecondary'],['--card-section-bg','sectionBackground'],
+        ['--card-top-highlight','borderHighlight'],['--card-right-edge-shadow','borderOuterGlow'],
+        ['--card-divider-shadow','borderInnerShadow'],['--card-title-text-shadow','titleTextShadow'],
+        ['--card-footer-top','footerTop'],['--card-footer-bottom','footerBottom'],['--card-footer-border','footerBorder'],
+        ['--card-image-divider','imageDivider'],['--card-body-top-glow','bodyTopGlow'],
+        ['--card-body-bottom-shadow','bodyBottomShadow'],['--card-body-right-shadow','bodyRightShadow'],
+        ['--card-body-left-glow','bodyLeftGlow'],
+        ...Array.from({ length: 4 }, (_, index) => [`--card-header-stripe-${index + 1}`,`headerStripes.${index}`]),
+        ...Array.from({ length: 8 }, (_, index) => [`--card-body-stripe-${index + 1}`,`bodyStripes.${index}`]),
+      ]
+      const GROUPS = [
+        ['核心光照', [
+          ['border','边框基色','输入基色本身'],['borderHighlight','边框高光','HSL(-6°, ×0.75, -0.15)；外框最暗沿再压暗 24%'],
+          ['borderInnerShadow','边框内阴影','HSL(-6°, ×0.90, -0.08)；3px 硬边带'],['borderOuterGlow','边框外高光','亮面 +0.118；暗面按 HSL 亮度压暗；3px 浅色内沿'],
+          ['outerShadow','外阴影','HSL(-6°, ×0.72, -0.16) · α 0.30；保留导出，像素面板不绘制柔影'],['outerShadowHover','悬停外阴影','同外阴影种子 · α 0.26'],
+          ['outerShadowActive','按下外阴影','同外阴影种子 · α 0.20'],['innerGlow','内高光','HSL(+4°, ×0.34, +0.42) · α 0.22；保留导出，像素面板不绘制柔光'],
+          ['titleTextShadow','标题文字阴影','HSL(-5°, ×0.92, -0.18) · α 0.28'],
+        ]],
+        ['卡片表面与边框', [
+          ['background','可见底色','基色 HSL(+0.18°, ×1.039, +0.23)'],['backgroundLight','浅底色','HSL(-0.10°, ×1.035, +0.255)'],
+          ['backgroundDark','深底色','HSL(-4.30°, ×0.93, +0.19)'],['borderDark','外框深边','输入基色本身'],
+          ['borderLight','兼容亮边','亮面对比度 2.6 / 暗面 2.2；保留导出，当前像素框不直接绘制'],['innerBorder','内框','mix(基色, #8b4513, 35%)；3px 硬边带'],
+        ]],
+        ['文字与局部材质', [
+          ['text','主文字','按底色对比度 10 / 4.8 求解'],['textSecondary','次文字','主文字向底色混合 8% / 22%'],
+          ['sectionBackground','局部底色','白系颜色 · 12% / 10%'],['footerTop','页脚顶部','白系颜色 · 10% / 8%'],
+          ['footerBottom','页脚底部','亮边框色 · 8% / 14%'],['footerBorder','页脚分隔','亮边框色 · 26% / 32%'],
+          ['imageDivider','图像分隔','亮边框色 · 35% / 28%'],
+        ]],
+        ['兼容内光照变量（保留导出）', [
+          ['bodyTopGlow','顶部内高光','浅底色 · 34% / 22%'],['bodyLeftGlow','左侧内高光','浅底色 · 50% / 34%'],
+          ['bodyRightShadow','右侧内阴影','外高光色 · 90% / 72%'],['bodyBottomShadow','底部内阴影','基色 · 16% / 28%'],
+        ]],
+      ]
+      const $ = (id) => document.getElementById(id)
+      const rootStyle = document.documentElement.style
+      const stage = $('stage'); const colorPicker = $('colorPicker'); const hexInput = $('hexInput')
+      const helper = $('inputHelper'); const eyeDropperBtn = $('eyeDropperBtn'); const paletteGroups = $('paletteGroups')
+      let currentBase = DEFAULT_BASE; let toastTimer = 0
+
+      function readPaletteValue(palette,path) {
+        if (!path.includes('.')) return palette[path]
+        const [key,index] = path.split('.'); return palette[key][Number(index)]
+      }
+      function applyCssVariables(palette) {
+        for (const [variable,path] of CSS_VARIABLES) rootStyle.setProperty(variable,readPaletteValue(palette,path))
+      }
+      function setCurrentBase(hex) {
+        const normalized = normalizeHex(hex); if (!normalized) return false
+        currentBase = rgbToHex(hexToRgb(normalized)); colorPicker.value = currentBase; hexInput.value = currentBase.slice(1)
+        hexInput.removeAttribute('aria-invalid'); helper.classList.remove('error')
+        helper.textContent = '支持 3 位或 6 位十六进制；非法输入不会覆盖当前颜色。'
+        render(); return true
+      }
+      function renderGroups(palette) {
+        const parts = []
+        for (const [title,rows] of GROUPS) {
+          parts.push(`<section class="palette-group"><h3>${title}</h3><div class="palette-list">`)
+          for (const [key,name,formula] of rows) {
+            const value = palette[key]
+            parts.push(`<button class="color-row" type="button" data-copy="${value}" title="复制 ${value}"><span class="swatch" style="--swatch:${value}"></span><span class="color-meta"><span class="color-name">${name}</span><span class="color-code">${value}</span><span class="color-formula">${formula}</span></span></button>`)
+          }
+          parts.push('</div></section>')
+        }
+        for (const [key,title,shifts] of [['headerStripes','Header 木纹 · 4 段',HEADER_STRIPE_SHIFTS],['bodyStripes','Body 木纹 · 8 段',BODY_STRIPE_SHIFTS]]) {
+          parts.push(`<section class="palette-group"><h3>${title}</h3><div class="palette-list">`)
+          palette[key].forEach((value,index) => {
+            const shift = shifts[index]
+            parts.push(`<button class="color-row" type="button" data-copy="${value}" title="复制 ${value}"><span class="swatch" style="--swatch:${value}"></span><span class="color-meta"><span class="color-name">${key}[${index}]</span><span class="color-code">${value}</span><span class="color-formula">HSL(${shift[0]}°, ×${shift[1]}, ${shift[2] > 0 ? '+' : ''}${shift[2]})</span></span></button>`)
+          })
+          parts.push('</div></section>')
+        }
+        paletteGroups.innerHTML = parts.join('')
+      }
+      function render() {
+        const palette = createCardPalette(currentBase); const hsl = rgbToHsl(hexToRgb(currentBase))
+        const bodyLuminance = relativeLuminance(palette.background); const borderLuminance = relativeLuminance(palette.border)
+        const glowLuminance = relativeLuminance(palette.borderOuterGlow); const darkSurface = palette.darkSurface
+        applyCssVariables(palette)
+        $('baseValue').textContent = palette.borderDark
+        $('baseHsl').textContent = `H ${hsl.h.toFixed(1)}° · S ${(hsl.s * 100).toFixed(1)}% · L ${(hsl.l * 100).toFixed(1)}%`
+        $('bodyValue').textContent = palette.background
+        $('bodyLuminance').textContent = `相对亮度 ${bodyLuminance.toFixed(3)} · ${darkSurface ? '暗面' : '亮面'}`
+        $('surfaceMode').textContent = darkSurface ? '暗面派生' : '亮面派生'
+        $('borderChip').style.setProperty('--chip',palette.border); $('borderChip').style.setProperty('--chip-text',borderLuminance > 0.28 ? '#2d211b' : '#fff'); $('borderChip').innerHTML = `border<br>${palette.border}`
+        $('glowChip').style.setProperty('--chip',palette.borderOuterGlow); $('glowChip').style.setProperty('--chip-text',glowLuminance > 0.25 ? '#2d211b' : '#fff'); $('glowChip').innerHTML = `outerGlow<br>${palette.borderOuterGlow}`
+        const direction = $('directionBanner'); direction.classList.toggle('dark-banner',darkSurface)
+        direction.innerHTML = `<span class="direction-icon" aria-hidden="true">${darkSurface ? '↓' : '↑'}</span><span><strong>${darkSurface ? '暗面：外高光向更深处移动' : '亮面：外高光向更亮处移动'}</strong><span>派生底色 ${palette.background} 的相对亮度为 ${bodyLuminance.toFixed(3)}，${darkSurface ? '不高于' : '高于'}阈值 ${DARK_SURFACE_LUMINANCE.toFixed(2)}。外高光 ${palette.borderOuterGlow} 的相对亮度为 ${glowLuminance.toFixed(3)}，${glowLuminance < borderLuminance ? '比基色更暗' : '比基色更亮'}。</span></span>`
+        renderGroups(palette)
+      }
+      async function copyText(text,message) {
+        try {
+          if (navigator.clipboard && window.isSecureContext) await navigator.clipboard.writeText(text)
+          else {
+            const textarea = document.createElement('textarea'); textarea.value = text; textarea.style.position = 'fixed'; textarea.style.opacity = '0'
+            document.body.appendChild(textarea); textarea.select(); const copied = document.execCommand('copy'); textarea.remove()
+            if (!copied) throw new Error('copy failed')
+          }
+          showToast(message)
+        } catch { showToast('复制失败，请手动选择文本') }
+      }
+      function showToast(message) {
+        const toast = $('toast'); toast.textContent = message; toast.classList.add('show'); clearTimeout(toastTimer)
+        toastTimer = setTimeout(() => toast.classList.remove('show'),1500)
+      }
+      function buildCssVariables() {
+        const palette = createCardPalette(currentBase); const lines = [':root {']
+        for (const [variable,path] of CSS_VARIABLES) lines.push(`  ${variable}: ${readPaletteValue(palette,path)};`)
+        lines.push('}'); return lines.join('\n')
+      }
+
+      PRESETS.forEach(([name,hex]) => {
+        const button = document.createElement('button'); button.type = 'button'; button.className = 'preset-btn'; button.title = `${name} · ${hex}`
+        button.innerHTML = `<span class="preset-dot" style="--dot:${hex}"></span>${name}`
+        button.addEventListener('click',() => setCurrentBase(hex)); $('presets').appendChild(button)
+      })
+      colorPicker.addEventListener('input',(event) => setCurrentBase(event.target.value))
+      hexInput.addEventListener('input',(event) => {
+        const normalized = normalizeHex(event.target.value.trim())
+        if (normalized) setCurrentBase(normalized)
+        else { hexInput.setAttribute('aria-invalid','true'); helper.classList.add('error'); helper.textContent = '无法识别该颜色；请输入 3 位或 6 位十六进制值。' }
+      })
+      hexInput.addEventListener('blur',() => {
+        hexInput.value = currentBase.slice(1); hexInput.removeAttribute('aria-invalid'); helper.classList.remove('error')
+        helper.textContent = '支持 3 位或 6 位十六进制；非法输入不会覆盖当前颜色。'
+      })
+      $('randomBtn').addEventListener('click',() => setCurrentBase('#' + Math.floor(Math.random() * 0x1000000).toString(16).padStart(6,'0')))
+      $('resetBtn').addEventListener('click',() => setCurrentBase(DEFAULT_BASE))
+      $('backdrops').addEventListener('click',(event) => {
+        const button = event.target.closest('[data-backdrop]'); if (!button) return
+        stage.dataset.backdrop = button.dataset.backdrop
+        document.querySelectorAll('.backdrop-btn').forEach((item) => item.setAttribute('aria-pressed',String(item === button)))
+      })
+      paletteGroups.addEventListener('click',(event) => {
+        const row = event.target.closest('[data-copy]'); if (row) copyText(row.dataset.copy,`已复制 ${row.dataset.copy}`)
+      })
+      $('copyCssBtn').addEventListener('click',async () => {
+        await copyText(buildCssVariables(),'已复制全部 --card-* 变量'); $('copyStatus').textContent = `已复制 ${CSS_VARIABLES.length} 个变量`
+      })
+      if ('EyeDropper' in window) {
+        eyeDropperBtn.addEventListener('click',async () => {
+          try { const result = await new window.EyeDropper().open(); setCurrentBase(result.sRGBHex) }
+          catch (error) { if (error && error.name !== 'AbortError') showToast('无法打开系统取色器') }
+        })
+      } else {
+        eyeDropperBtn.disabled = true; eyeDropperBtn.textContent = '当前浏览器不支持取色'
+        eyeDropperBtn.title = '请使用支持 EyeDropper API 的 Chromium 浏览器'
+      }
+      setCurrentBase(DEFAULT_BASE)
+    })()
+  </script>
+</body>
+</html>

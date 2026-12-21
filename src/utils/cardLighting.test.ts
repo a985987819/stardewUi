@@ -3,9 +3,26 @@ import * as cardLighting from './cardLighting'
 
 const { getCardLighting, createCardPalette, resolveCardThemeColor, CARD_DEFAULT_THEME_COLOR } = cardLighting
 
+const luminance = (hex: string) => {
+  const channels = hex.match(/[0-9a-f]{2}/gi)?.map((channel) => Number.parseInt(channel, 16) / 255) ?? []
+  const linear = channels.map((channel) =>
+    channel <= 0.03928 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4
+  )
+  return 0.2126 * linear[0] + 0.7152 * linear[1] + 0.0722 * linear[2]
+}
+
 describe('getCardLighting', () => {
-  it('derives the right edge shadow from the card edge color', () => {
+  it('keeps the original light-side outer highlight on the default warm base', () => {
     expect(getCardLighting('#fa9305').rightEdgeShadow).toBe('#d49667')
+  })
+
+  it('darkens the outer highlight instead of turning it pale on dark bodies', () => {
+    for (const base of ['#274d70', '#2f1e27', '#202f76']) {
+      const lighting = getCardLighting(base)
+
+      expect(luminance(lighting.borderOuterGlow)).toBeLessThan(luminance(lighting.border))
+      expect(lighting.borderOuterGlow).not.toBe('#000000')
+    }
   })
 
   it('derives a subtle text shadow from the same edge color', () => {
@@ -78,10 +95,13 @@ describe('createCardPalette', () => {
 
     const palette = cardLighting.createCardPalette('#fa9305')
 
+    expect(palette.background).toBe('#ffc675')
     expect(palette.headerStripes).toEqual(['#ffc576', '#fdbc6e', '#f5b565', '#f5ab65'])
     expect(palette.bodyStripes).toHaveLength(8)
     expect(palette.borderDark).toBe('#fa9305')
     expect(palette.rightEdgeShadow).toBe('#d49667')
+    expect(palette.text).toBe('#3a1b0a')
+    expect(palette.textSecondary).toBe('#4a2913')
   })
 
   it('exposes the lighting roles alongside the surface colors', () => {
@@ -92,6 +112,7 @@ describe('createCardPalette', () => {
     expect(palette.borderHighlight).toBe(palette.topHighlight)
     expect(palette.borderInnerShadow).toBe(palette.dividerShadow)
     expect(palette.borderOuterGlow).toBe(palette.rightEdgeShadow)
+    expect(palette.borderOuterGlow).toBe('#21323a')
     expect(palette.outerShadow).toMatch(/^rgba\(/)
     expect(palette.innerGlow).toMatch(/^rgba\(/)
   })
@@ -119,10 +140,10 @@ describe('deriveCardLightingFromSurface', () => {
     expect(cardLighting.deriveCardLightingFromSurface('#d98').background).toBe('#dd9988')
   })
 
-  it('keeps the inset frame as a deeper, hue-preserving shadow layer', () => {
+  it('keeps the inset frame on the original saddle-brown mix', () => {
     const palette = cardLighting.deriveCardLightingFromSurface('#4988c3')
 
-    expect(palette.innerBorder).toBe('#1b364e')
+    expect(palette.innerBorder).toBe('#4a4a4f')
     expect(palette.innerBorder).not.toBe(palette.borderLight)
     expect(palette.innerBorder).not.toBe(palette.borderDark)
   })

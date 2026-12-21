@@ -4,10 +4,10 @@
  *
  * | role                | how it is derived                                   | where it lands |
  * | ------------------- | --------------------------------------------------- | -------------- |
- * | `border`            | the theme color itself                              | 6px outer frame |
- * | `borderHighlight`   | hue pulled in, saturation dropped, lightness down   | top/upper bevel |
- * | `borderInnerShadow` | hue pulled in, saturation kept, lightness down      | lower divider  |
- * | `borderOuterGlow`   | hue pulled in, saturation halved, lightness up      | right edge gleam |
+ * | `border`            | the theme color itself                              | bright 3px frame band |
+ * | `borderHighlight`   | hue pulled in, saturation dropped, lightness down   | dark outer-edge seed |
+ * | `borderInnerShadow` | hue pulled in, saturation kept, lightness down      | shaded 3px bands |
+ * | `borderOuterGlow`   | hue pulled in, saturation reduced; lighten/darken    | inner bevel band |
  * | `outerShadow`       | theme color crushed dark + desaturated, then alpha  | drop shadow    |
  * | `innerGlow`         | theme hue lifted to a pale tint, then alpha         | inner top light |
  *
@@ -16,21 +16,21 @@
  * instead of a neutral grey one.
  */
 export interface CardLighting {
-  /** 边框：主题色本体，卡片最外层 6px 描边。 */
+  /** 边框：主题色本体，像素面板中 3px 宽的亮色框带。 */
   border: string
-  /** 边框高光：受光侧（上沿与内框上边）的提亮色。 */
+  /** 边框高光：外框最暗沿的派生种子。 */
   borderHighlight: string
-  /** 边框内阴影：背光侧（下沿与内框下边）的压暗色。 */
+  /** 边框内阴影：像素框与分隔带里的压暗色。 */
   borderInnerShadow: string
-  /** 边框外高光：右侧受光边缘的亮边。 */
+  /** 边框外高光：亮面的浅色内沿；暗面会改为更深的同色阶。 */
   borderOuterGlow: string
-  /** 外阴影：卡片投在页面上的投影色（已含 alpha）。 */
+  /** 外阴影：兼容既有消费方的投影色（已含 alpha）；当前面板不绘制柔影。 */
   outerShadow: string
   /** 外阴影（悬停抬升时使用）。 */
   outerShadowHover: string
   /** 外阴影（按下沉时使用）。 */
   outerShadowActive: string
-  /** 内高光：卡片内部表面的顶部提亮（已含 alpha）。 */
+  /** 内高光：兼容既有消费方的内部提亮（已含 alpha）；当前面板不绘制柔光。 */
   innerGlow: string
   /** 标题文字的像素投影色（已含 alpha）。 */
   titleTextShadow: string
@@ -238,6 +238,19 @@ const SURFACE_FROM_EDGE_SHIFT = {
   lightness: 0.23,
 } as const
 
+/** Derived body surfaces at or below this WCAG relative luminance use dark lighting. */
+const CARD_DARK_SURFACE_LUMINANCE = 0.3
+
+/** The original base-colour -> visible-body step shared by every palette path. */
+function deriveCardSurfaceFromFrame(edgeColor: string) {
+  return shiftColor(
+    edgeColor,
+    SURFACE_FROM_EDGE_SHIFT.hue,
+    SURFACE_FROM_EDGE_SHIFT.saturation,
+    SURFACE_FROM_EDGE_SHIFT.lightness
+  )
+}
+
 /**
  * Reconstructs the darker framing seed that sits beneath a body surface.
  * The inverse is intentional: it preserves the existing Card hierarchy while
@@ -270,6 +283,10 @@ function getRelativeLuminance(hex: string) {
   }
 
   return 0.2126 * toLinear(r) + 0.7152 * toLinear(g) + 0.0722 * toLinear(b)
+}
+
+function isDarkSurfaceColor(hex: string) {
+  return getRelativeLuminance(hex) <= CARD_DARK_SURFACE_LUMINANCE
 }
 
 function getContrastRatio(foreground: string, background: string) {
@@ -409,7 +426,17 @@ export function getCardLighting(themeColor: string): CardLighting {
 
   const borderHighlight = shiftColor(border, -6, 0.75, -0.15)
   const borderInnerShadow = shiftColor(border, -6, 0.9, -0.08)
-  const borderOuterGlow = shiftColor(border, -9, 0.58, 0.118)
+  const borderHsl = rgbToHsl(hexToRgb(border))
+  const isDarkSurface = isDarkSurfaceColor(deriveCardSurfaceFromFrame(border))
+  // The outer bevel follows the surface illumination: it catches light beside
+  // a bright body, while on a dark body it must recede instead of glowing pale.
+  // The cap keeps near-black base colours from clamping the whole hue to #000.
+  const borderOuterGlow = shiftColor(
+    border,
+    -9,
+    0.58,
+    isDarkSurface ? -Math.min(0.118, borderHsl.l * 0.75) : 0.118
+  )
 
   // The shadow keeps the theme hue but is dimmed and drained of saturation, so
   // it reads as "this card's own shadow" rather than a generic grey smudge. The
@@ -448,17 +475,12 @@ function deriveCardPaletteFromFrameSeed(edgeColor: string): CardPalette {
   // than throwing, which is what the public palette has always promised.
   const borderDark = resolveCardThemeColor(edgeColor)
   const lighting = getCardLighting(borderDark)
-  const background = shiftColor(
-    borderDark,
-    SURFACE_FROM_EDGE_SHIFT.hue,
-    SURFACE_FROM_EDGE_SHIFT.saturation,
-    SURFACE_FROM_EDGE_SHIFT.lightness
-  )
+  const background = deriveCardSurfaceFromFrame(borderDark)
   const backgroundLight = shiftColor(borderDark, -0.1, 1.035, 0.255)
   const backgroundDark = shiftColor(borderDark, -4.3, 0.93, 0.19)
   const headerStripes = generateComputedHeaderStripes(borderDark)
   const bodyStripes = generateBodyStripes(borderDark)
-  const isLightSurface = getRelativeLuminance(background) > 0.3
+  const isLightSurface = !isDarkSurfaceColor(background)
 
   const borderLightSeed = isLightSurface
     ? shiftColor(borderDark, -12, 0.88, -0.14)
@@ -466,19 +488,17 @@ function deriveCardPaletteFromFrameSeed(edgeColor: string): CardPalette {
   const textSeed = isLightSurface
     ? shiftColor(borderDark, -14, 0.72, -0.24)
     : mixColors(backgroundLight, '#fff7eb', 0.48)
-  const text = createContrastColor(textSeed, background, isLightSurface ? 5.2 : 4.8, isLightSurface ? 'darken' : 'lighten')
+  const text = createContrastColor(textSeed, background, isLightSurface ? 10 : 4.8, isLightSurface ? 'darken' : 'lighten')
   const borderLight = createContrastColor(
     borderLightSeed,
     background,
     isLightSurface ? 2.6 : 2.2,
     isLightSurface ? 'darken' : 'lighten'
   )
-  // The inner frame is the occluding edge of the card, rather than another
-  // highlight. Keep it on the source hue and move it decisively toward shade:
-  // light/pastel themes otherwise end up with two pale frames and lose the
-  // top-left-light / bottom-right-shadow reading.
-  const innerBorder = mixColors(borderDark, '#000000', 0.3)
-  const textSecondary = mixColors(text, background, isLightSurface ? 0.18 : 0.22)
+  // The original inset frame mixes the base tone with warm saddle brown, so
+  // the inner bevel stays related to the wood-like outer frame on every hue.
+  const innerBorder = mixColors(borderDark, '#8b4513', 0.35)
+  const textSecondary = mixColors(text, background, isLightSurface ? 0.08 : 0.22)
   const footerTop = toRgba(hexToRgb(isLightSurface ? '#ffffff' : '#fff8ef'), isLightSurface ? 0.1 : 0.08)
   const footerBottom = toRgba(hexToRgb(borderLight), isLightSurface ? 0.08 : 0.14)
   const footerBorder = toRgba(hexToRgb(borderLight), isLightSurface ? 0.26 : 0.32)

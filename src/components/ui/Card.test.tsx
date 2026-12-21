@@ -15,6 +15,17 @@ describe('Card', () => {
       expect(screen.getByText('卡片标题')).toBeInTheDocument()
     })
 
+    it('应该渲染标题下方的副标题', () => {
+      render(
+        <Card title="矿物零食" subtitle="烹饪" showTitle>
+          内容
+        </Card>
+      )
+
+      expect(screen.getByText('矿物零食')).toBeInTheDocument()
+      expect(screen.getByText('烹饪')).toHaveClass(styles['stardew-card__subtitle'])
+    })
+
     it('应该渲染headerExtra', () => {
       render(
         <Card title="标题" showTitle headerExtra={<span data-testid="extra">额外内容</span>}>
@@ -65,12 +76,12 @@ describe('Card', () => {
   })
 
   describe('配色主题', () => {
-    it('treats a custom color as the visible card surface and derives its lighting layers', () => {
-      const { container } = render(<Card color="#7699B5">内容</Card>)
+    it('treats a custom color as the base seed and derives the visible body and lighting layers', () => {
+      const { container } = render(<Card color="#FA9305">内容</Card>)
       const card = container.firstChild as HTMLElement
 
-      expect(card.style.getPropertyValue('--card-bg')).toBe('#7699b5')
-      expect(card.style.getPropertyValue('--card-border-dark')).not.toBe('#7699b5')
+      expect(card.style.getPropertyValue('--card-bg')).toBe('#ffc675')
+      expect(card.style.getPropertyValue('--card-border-dark')).toBe('#fa9305')
       expect(card.style.getPropertyValue('--card-body-right-shadow')).toMatch(/^rgba\(/)
     })
 

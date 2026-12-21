@@ -1,7 +1,8 @@
 import { forwardRef, type CSSProperties, type ForwardedRef, type HTMLAttributes, type ReactNode } from 'react'
 import { classNames } from '../../utils/classNames'
 import {
-  CARD_DEFAULT_SURFACE_COLOR,
+  CARD_DEFAULT_THEME_COLOR,
+  createCardPalette,
   deriveCardLightingFromSurface,
   toNightSurface,
 } from '../../utils/cardLighting'
@@ -9,45 +10,48 @@ import { useTheme } from '../../theme'
 import styles from './Card.module.scss'
 
 /**
- * Preset **body** colours. `color` is the swatch the user sees most, and
- * `deriveCardLightingFromSurface` derives the frame, stripes and directional
- * light from it — so these are surfaces, not frame seeds.
+ * Preset **base** colours. Each seed drives the square pixel frame bands,
+ * body, stripes, text and compatibility lighting variables through HSL.
  */
-const CARD_SURFACE_COLORS = {
-  'night-village': '#774b62',
-  'forest-farm': '#82b651',
-  'wooden-cabin': '#d36c2a',
-  'lake-night': '#4988c3',
-  'flower-festival': '#bd7e99',
-  'mine-starry': '#6a7dc9',
-  farmland: '#cc7f47',
-  'orchard-grass': '#6aa545',
-  'workshop-ore': '#6b7e90',
-  'night-celebration': '#3d56ce',
+const CARD_BASE_COLORS = {
+  'night-village': '#2f1e27',
+  'forest-farm': '#48652c',
+  'wooden-cabin': '#6f3a18',
+  'lake-night': '#274d70',
+  'flower-festival': '#82445f',
+  'mine-starry': '#34458a',
+  farmland: '#7a4824',
+  'orchard-grass': '#355123',
+  'workshop-ore': '#39434c',
+  'night-celebration': '#202f76',
 } as const
 
-export type CardColor = keyof typeof CARD_SURFACE_COLORS
+export type CardColor = keyof typeof CARD_BASE_COLORS
 
-/** @deprecated The union was the ambiguity itself. Use `CardColor` for a preset, `string` for a CSS colour. */
+/** @deprecated The union was the ambiguity itself. Use `CardColor` for a preset, `string` for a hex base colour. */
 export type CardThemeColor = CardColor | string
 
 export interface StarCardProps extends Omit<HTMLAttributes<HTMLDivElement>, 'title'> {
   title?: ReactNode
+  /** Secondary label shown below the title, such as an item category. */
+  subtitle?: ReactNode
   children: ReactNode
   variant?: 'default' | 'outlined' | 'elevated'
   size?: 'small' | 'medium' | 'large'
   /**
-   * Card body colour, as any CSS colour.
+   * The color prop accepts a hex base colour (#rgb or #rrggbb).
    *
-   * This used to take a preset name *or* a CSS colour, which made it the one
-   * prop in the library that meant two different things: `<Tag color="green">`
-   * resolved a preset while `<Card color="green">` handed the string to a canvas
-   * colour parser, and `green` is not a CSS colour, so the same word silently
-   * produced two different results. `color` is a CSS colour everywhere now.
+   * It derives the pixel frame bands, light or dark body, stripes, ink and
+   * compatibility lighting variables through the same HSL recipe.
    */
   color?: string
-  /** Named body surface, for the palettes the sprite set ships with. */
+  /** Named base palette. When both props are set, `surface` wins. */
   surface?: CardColor
+  /**
+   * Exact visible body colour for consumers that already own a surface token.
+   * Unlike `color`, this value is preserved; normal theming should use `color`.
+   */
+  bodyColor?: string
   headerExtra?: ReactNode
   footer?: ReactNode
   hoverable?: boolean
@@ -64,11 +68,13 @@ export interface StarCardProps extends Omit<HTMLAttributes<HTMLDivElement>, 'tit
 
 function StarCardImpl({
   title,
+  subtitle,
   children,
   variant = 'default',
   size = 'medium',
   color,
   surface,
+  bodyColor,
   className = '',
   headerExtra,
   footer,
@@ -81,15 +87,18 @@ function StarCardImpl({
 }: StarCardProps, ref: ForwardedRef<HTMLDivElement>) {
   const hasTitle = showTitle && Boolean(title)
   const Heading = `h${headingLevel}` as 'h3'
-  // `surface` names a shipped palette; `color` is a raw CSS colour. The named
-  // one wins when both are given, because it is the more specific request. In
-  // night mode the surface sinks to a dark walnut of the same hue first, so the
-  // derivation's dark-surface branch produces cream text on its own.
+  // The preset (or custom `color`) is the base seed, not the painted body.
+  // Day mode runs the original single-colour HSL derivation. Night mode keeps
+  // that body hue and sinks it to walnut before re-deriving dark-surface light.
   const { resolvedTheme } = useTheme()
-  const surfaceColor = (surface && CARD_SURFACE_COLORS[surface]) ?? color ?? CARD_DEFAULT_SURFACE_COLOR
-  const palette = deriveCardLightingFromSurface(
-    resolvedTheme === 'dark' ? toNightSurface(surfaceColor) : surfaceColor
-  )
+  const baseColor = (surface && CARD_BASE_COLORS[surface]) ?? color ?? CARD_DEFAULT_THEME_COLOR
+  const dayPalette = createCardPalette(baseColor)
+  const visibleBody = bodyColor ?? dayPalette.background
+  const palette = resolvedTheme === 'dark'
+    ? deriveCardLightingFromSurface(toNightSurface(visibleBody))
+    : bodyColor
+      ? deriveCardLightingFromSurface(bodyColor)
+      : dayPalette
   const cardStyle = {
     ...style,
     '--card-bg': palette.background,
@@ -141,7 +150,6 @@ function StarCardImpl({
     styles['stardew-card'],
     styles[`stardew-card--${variant}`],
     styles[`stardew-card--${size}`],
-    hasTitle && styles['stardew-card--with-title'],
     hoverable && styles['stardew-card--hoverable'],
     onClick && styles['stardew-card--clickable'],
     className
@@ -149,22 +157,16 @@ function StarCardImpl({
 
   return (
     <div {...rest} ref={ref} className={cardClass} style={cardStyle} onClick={onClick}>
-      <span className={styles['stardew-card__frame']} aria-hidden />
       {hasTitle ? (
         <div data-slot="card-header" className={styles['stardew-card__header']}>
-          <Heading className={styles['stardew-card__title']}>{title}</Heading>
+          <div className={styles['stardew-card__heading']}>
+            <Heading className={styles['stardew-card__title']}>{title}</Heading>
+            {subtitle ? <div className={styles['stardew-card__subtitle']}>{subtitle}</div> : null}
+          </div>
           {headerExtra ? <div className={styles['stardew-card__extra']}>{headerExtra}</div> : null}
         </div>
       ) : null}
       <div className={styles['stardew-card__body']}>
-        <span
-          data-slot="card-body-overlay"
-          aria-hidden
-          className={styles['stardew-card__body-overlay']}
-          style={{
-            boxShadow: `inset 0 1px 0 var(--card-body-top-glow), inset 2px 0 0 var(--card-body-left-glow), inset -4px 0 0 var(--card-body-right-shadow), inset 0 -3px 0 var(--card-body-bottom-shadow)`,
-          }}
-        />
         <div className={styles['stardew-card__body-content']}>{children}</div>
       </div>
       {footer ? <div className={styles['stardew-card__footer']}>{footer}</div> : null}

@@ -88,7 +88,7 @@ describe('color prop semantics', () => {
     // A rename that is not in the docs is a breaking change nobody can find.
     for (const file of ['Tag.tsx', 'Card.tsx']) {
       const source = read(`src/components/ui/${file}`)
-      expect(source, `${file} 应说明 color 现在只收 CSS 颜色`).toMatch(/color prop|CSS colour|CSS 颜色/)
+      expect(source, `${file} 应说明 color 的输入语义`).toMatch(/color prop|CSS colour|CSS 颜色|hex base colour|hex 基色/)
     }
   })
 

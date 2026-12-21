@@ -40,7 +40,7 @@ describe('Card title area', () => {
     )
 
     expect((container.firstElementChild as HTMLElement).style.getPropertyValue('--card-title-text-shadow')).toBe(
-      'rgba(154, 82, 9, 0.28)'
+      'rgba(154, 81, 9, 0.28)'
     )
   })
 })
