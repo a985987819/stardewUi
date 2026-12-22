@@ -10,7 +10,7 @@ import { useTheme } from '../../theme'
 import styles from './Card.module.scss'
 
 /**
- * Preset **base** colours. Each seed drives the square pixel frame bands,
+ * Preset **base** colours. Each seed drives the stepped-corner pixel frame bands,
  * body, stripes, text and compatibility lighting variables through HSL.
  */
 const CARD_BASE_COLORS = {

@@ -33,7 +33,7 @@ const palette = createCardPalette('#274d70')
 
 `borderOuterGlow` 会跟随派生底色的相对亮度选择方向：亮面（亮度 > 0.30）沿原配方提亮，暗面则向更暗的同色阶移动，避免暗色卡片的外沿反而发出白光。`deriveCardLightingFromSurface` 仍保留给已经持有可见底色值的调用方；`StarCard` 的 `bodyColor` 是同一语义的组件级入口，常规换肤仍应传 `color`。
 
-Card 本体是图 2 那样的**直角像素面板**：外沿 3px 深色线，内部依次铺 3px 宽的 `borderInnerShadow`、`innerBorder`、`border`、`borderHighlight`、`borderOuterGlow` 硬边色带；标题区与正文之间是 12px 的四色硬边分隔带。它不使用圆角，也不绘制柔和外投影。`borderLight`、`outerShadow`、`innerGlow`、`body*` 光照变量与木纹仍会计算并注入，便于已有自定义样式和 Canvas 消费方平滑过渡，但当前面板不会把它们当作模糊光晕绘制。
+Card 本体是图 2 那样的**阶梯缺角像素面板**：四角各用两级 3px 台阶裁出 6px 的方块缺角；外沿 3px 深色线，内部依次铺 3px 宽的 `borderInnerShadow`、`innerBorder`、`border`、`borderHighlight`、`borderOuterGlow` 硬边色带；标题区与正文之间是 12px 的四色硬边分隔带。它不使用连续圆角，也不绘制柔和外投影。`borderLight`、`outerShadow`、`innerGlow`、`body*` 光照变量与木纹仍会计算并注入，便于已有自定义样式和 Canvas 消费方平滑过渡，但当前面板不会把它们当作模糊光晕绘制。
 
 想直接试颜色、检查每一层的 hex/rgba、切换明暗背景并复制 CSS 变量，可打开独立的 [Card 配色实验台](../public/card-color-lab.html)。组件内部全部走同一套配方，所以不要手调单个派生颜色常量。
 

@@ -1,18 +1,19 @@
+// Two 3px pixel steps make a 6px notch at each corner. The cut matches the
+// frame's 3px colour bands so it reads as missing blocks instead of a curve.
+$card-corner-step: 3px;
+$card-corner-span: $card-corner-step * 2;
+
 .stardew-card {
   position: relative;
   isolation: isolate;
   box-sizing: border-box;
   overflow: visible;
   padding: 15px;
-  border: 3px solid color-mix(in srgb, var(--card-border-highlight) 76%, #190700);
+  // Keep the original geometry on the root, but paint the frame on a clipped
+  // pseudo-layer below it so interactive children can still overflow freely.
+  border: 3px solid transparent;
   border-radius: 0;
-  background: var(--card-border-outer-glow);
-  box-shadow:
-    inset 0 0 0 3px var(--card-border-inner-shadow),
-    inset 0 0 0 6px var(--card-inner-border),
-    inset 0 0 0 9px var(--card-border),
-    inset 0 0 0 12px var(--card-border-highlight),
-    inset 0 0 0 15px var(--card-border-outer-glow);
+  background: transparent;
   color: var(--card-text);
   font-family: var(--font-pixel);
   font-weight: 400;
@@ -23,6 +24,46 @@
   transition:
     transform var(--star-motion-press-duration) var(--star-motion-press-ease),
     filter var(--star-motion-tint-duration) var(--star-motion-tint-ease);
+
+  &::before {
+    content: '';
+    position: absolute;
+    inset: -3px;
+    z-index: 0;
+    box-sizing: border-box;
+    border: 3px solid color-mix(in srgb, var(--card-border-highlight) 76%, #190700);
+    border-radius: 0;
+    background: var(--card-border-outer-glow);
+    box-shadow:
+      inset 0 0 0 3px var(--card-border-inner-shadow),
+      inset 0 0 0 6px var(--card-inner-border),
+      inset 0 0 0 9px var(--card-border),
+      inset 0 0 0 12px var(--card-border-highlight),
+      inset 0 0 0 15px var(--card-border-outer-glow);
+    clip-path: polygon(
+      $card-corner-span 0,
+      calc(100% - #{$card-corner-span}) 0,
+      calc(100% - #{$card-corner-span}) $card-corner-step,
+      calc(100% - #{$card-corner-step}) $card-corner-step,
+      calc(100% - #{$card-corner-step}) $card-corner-span,
+      100% $card-corner-span,
+      100% calc(100% - #{$card-corner-span}),
+      calc(100% - #{$card-corner-step}) calc(100% - #{$card-corner-span}),
+      calc(100% - #{$card-corner-step}) calc(100% - #{$card-corner-step}),
+      calc(100% - #{$card-corner-span}) calc(100% - #{$card-corner-step}),
+      calc(100% - #{$card-corner-span}) 100%,
+      $card-corner-span 100%,
+      $card-corner-span calc(100% - #{$card-corner-step}),
+      $card-corner-step calc(100% - #{$card-corner-step}),
+      $card-corner-step calc(100% - #{$card-corner-span}),
+      0 calc(100% - #{$card-corner-span}),
+      0 $card-corner-span,
+      $card-corner-step $card-corner-span,
+      $card-corner-step $card-corner-step,
+      $card-corner-span $card-corner-step
+    );
+    pointer-events: none;
+  }
 
   &--small {
     font-size: 14px;

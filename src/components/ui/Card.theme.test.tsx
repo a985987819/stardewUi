@@ -96,7 +96,7 @@ describe('Card theme variables', () => {
     expect(card.style.getPropertyValue('--card-inner-glow')).toMatch(/^rgba\(/)
   })
 
-  it('uses the square pixel panel without legacy frame or gap-border nodes', () => {
+  it('uses the stepped-corner pixel panel without legacy frame or gap-border nodes', () => {
     const { container } = render(<Card>Content</Card>)
     const card = container.firstElementChild as HTMLElement
     const plate = card.querySelector('[class*="stardew-card__plate"]')
